@@ -139,6 +139,30 @@ input:disabled { opacity: .45; }
 
 .total { font-size: 3rem; font-weight: 900; line-height: 1; margin: .3rem 0; }
 .total small { font-size: 1.1rem; color: var(--muted); font-weight: 800; }
+.done-line { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.done-line p { margin: 0; white-space: nowrap; font-size: .68rem; }
+.big-total { font-size: 4.2rem; font-weight: 900; line-height: .95; margin: .5rem 0 0; letter-spacing: -.02em; }
+.big-total small { font-size: 1rem; color: var(--muted); font-weight: 800; letter-spacing: 0; margin-left: .35rem; }
+.crowd-line { margin: .3rem 0 0; font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.crowd-line b { color: var(--fg); }
+.sub-head { display: flex; gap: .6rem; align-items: baseline; margin: 1.3rem 0 .5rem; border-top: 1px dashed var(--glass-brd); padding-top: .9rem; }
+.sub-head p { margin: 0; }
+.sub-head span { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.flog { position: relative; }
+.flog svg { width: 100%; height: auto; display: block; }
+.flog .ic { position: absolute; width: 12%; aspect-ratio: 1; transform: translate(-50%, -80%); }
+.chart-rows { list-style: none; margin: 0; padding: 0; }
+.chart-rows li { display: grid; grid-template-columns: .8rem 4.4rem 1fr; gap: .55rem; align-items: baseline; padding: .45rem 0; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--muted); font-size: .86rem; }
+.chart-rows li:last-child { border-bottom: 0; }
+.chart-rows li b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.chart-rows li.me { color: var(--fg); }
+.chart-rows li.me b { color: #ffd65c; }
+.chart-rows .dot { width: .6rem; height: .6rem; border-radius: 50%; background: rgba(179,187,224,.3); align-self: center; }
+.chart-rows li.me .dot { background: #ffd65c; box-shadow: 0 0 0 3px rgba(255,214,92,.25); }
+.share-row { display: grid; grid-template-columns: 1.7fr 1fr; gap: .6rem; margin-top: 1.1rem; }
+.share-row .btn { white-space: nowrap; padding-left: .6rem; padding-right: .6rem; }
+.logbook { text-align: center; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); line-height: 1.8; }
+.logbook b { color: var(--fg); }
 .icon-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; margin: .7rem 0; }
 .icon-row .cell { background: rgba(255,255,255,.07); border-radius: .9rem; border-bottom: 3px solid rgba(0,0,0,.28); padding: .35rem .2rem .3rem; text-align: center; }
 .icon-row .cell span { display: block; width: 78%; aspect-ratio: 1; margin: 0 auto; }
@@ -282,7 +306,9 @@ svg { display: block; overflow: visible; }
       best = Math.max(best, run);
       prev = d;
     }
-    return { current, best, played: doneKeys.length };
+    const totals = doneKeys.map((d) => days[d].total || 0);
+    const avg = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : 0;
+    return { current, best, played: doneKeys.length, avg, top: totals.length ? Math.max(...totals) : 0 };
   }
 
   // =====================================================================
@@ -600,8 +626,12 @@ svg { display: block; overflow: visible; }
 
   // How good the whole day was, from the day's total.
   const DAY_RATINGS = [
-    { min: 0.9, name: 'Legendary Catch' }, { min: 0.7, name: 'Amazing Catch' }, { min: 0.5, name: 'Great Catch' },
-    { min: 0.3, name: 'Good Catch' }, { min: 0.1, name: 'Nice Try' }, { min: 0, name: 'Tomorrow Is a New Sky' }
+    { min: 0.9, name: 'Legendary Catch', line: 'Top of the sky. Untouchable.' },
+    { min: 0.7, name: 'Amazing Catch', line: 'Above the clouds. Superb.' },
+    { min: 0.5, name: 'Great Catch', line: 'Riding the jet stream.' },
+    { min: 0.3, name: 'Good Catch', line: 'Steady wings, solid flight.' },
+    { min: 0.1, name: 'Nice Try', line: 'Off the ground. Keep climbing.' },
+    { min: 0, name: 'Tomorrow Is a New Sky', line: 'Fresh winds tomorrow.' }
   ];
   const dayRating = (total, max) => DAY_RATINGS.find((r) => total / max >= r.min).name;
 
@@ -1364,19 +1394,55 @@ svg { display: block; overflow: visible; }
       </li>`;
     }).join('');
 
+    const max = qs.length * 100;
+    const flightNo = Math.max(1, Math.round((Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - Date.UTC(2026, 11, 13)) / 86400000) + 1);
+    const rating = DAY_RATINGS.find((r) => rec.total / max >= r.min);
+    const chartRows = DAY_RATINGS.map((r, i) => {
+      const lo = Math.ceil(r.min * max);
+      const hi = i ? Math.ceil(DAY_RATINGS[i - 1].min * max) - 1 : null;
+      const range = hi === null ? `${lo}+` : `${lo}–${hi}`;
+      return `<li class="${r === rating ? 'me' : ''}"><span class="dot"></span><b>${range}</b><span>${r.name}. ${r.line}</span></li>`;
+    }).reverse().join('');
+
+    // Flight log: one string per question, climbing higher for more points.
+    const FW = 320, FH = 150, ftop = 22, fground = FH - 22, fleft = 30;
+    const colX = (i) => fleft + 20 + i * ((FW - fleft - 40) / Math.max(1, qs.length - 1));
+    const ptY = (v) => fground - (v / 100) * (fground - ftop);
+    const grid = [0, 25, 50, 75, 100].map((v) => `<line x1="${fleft}" y1="${ptY(v).toFixed(1)}" x2="${FW}" y2="${ptY(v).toFixed(1)}" stroke="rgba(179,187,224,${v ? '.14' : '.4'})"${v ? ' stroke-dasharray="2 4"' : ''}/><text x="${fleft - 6}" y="${(ptY(v) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="rgba(179,187,224,.7)">${v}</text>`).join('');
+    const strings = rec.answers.map((a, i) => {
+      const x = colX(i).toFixed(1);
+      return (a.points ? `<line x1="${x}" y1="${fground}" x2="${x}" y2="${ptY(a.points).toFixed(1)}" stroke="url(#flogStr)" stroke-width="2"/>` : '') +
+        `<text x="${x}" y="${FH - 6}" text-anchor="middle" font-size="10" font-weight="800" fill="rgba(179,187,224,.8)">${i + 1}</text>`;
+    }).join('');
+    const icons = rec.answers.map((a, i) => {
+      const t = tierFor(a);
+      return `<span class="ic" style="left:${(colX(i) / FW * 100).toFixed(2)}%;top:${(ptY(a.points) / FH * 100).toFixed(2)}%">${art(t.art, t.name)}</span>`;
+    }).join('');
+
     app.innerHTML = `
       <div class="topbar"><button class="link" type="button" id="go-home">← Home</button><span class="grow eyebrow">${topic() ? esc(topic()) : ''}</span></div>
       <section class="glass">
-        <p class="eyebrow">Today's catch</p>
-        <h2 class="tier-name" style="font-size:1.8rem">${dayRating(rec.total, qs.length * 100)}</h2>
-        <p class="total">${rec.total} <small>points</small></p>
-        <div class="icon-row" aria-label="${rec.answers.map((a) => tierFor(a).name + ' ' + a.points + ' points').join(', ')}">${rec.answers.map((a) => `<div class="cell"><span>${art(tierFor(a).art, tierFor(a).name)}</span><b>${a.points}</b></div>`).join('')}</div>
-        <div class="stats">
-          <div><strong>${st.current}</strong>Streak</div>
-          <div><strong>${st.best}</strong>Best</div>
-          <div><strong>${st.played}</strong>Played</div>
+        <div class="done-line"><p class="eyebrow">Today's catch</p><p class="eyebrow">Flight #${flightNo} complete</p></div>
+        <p class="big-total">${rec.total}<small>/ ${max} points</small></p>
+        <h2 class="tier-name" style="font-size:1.5rem;margin:.2rem 0 0">${rating.name}</h2>
+        <div class="crowd" id="crowd" hidden aria-live="polite"></div>
+
+        <div class="sub-head"><p class="eyebrow">Flight log</p><span>Higher = more points</span></div>
+        <div class="flog" role="img" aria-label="${rec.answers.map((a, i) => `Question ${i + 1}: ${tierFor(a).name}, ${a.points} points`).join('. ')}">
+          <svg viewBox="0 0 ${FW} ${FH}" aria-hidden="true">
+            <defs><linearGradient id="flogStr" gradientUnits="userSpaceOnUse" x1="0" y1="${fground}" x2="0" y2="${ftop}"><stop offset="0" stop-color="#3be4ff" stop-opacity=".25"/><stop offset="1" stop-color="#ff5ad9"/></linearGradient></defs>
+            ${grid}${strings}
+          </svg>
+          ${icons}
         </div>
-        <button class="btn primary block" type="button" id="share">Share my catch</button>
+
+        <div class="sub-head"><p class="eyebrow">Sky chart</p><span>Your total</span></div>
+        <ul class="chart-rows">${chartRows}</ul>
+
+        <div class="share-row">
+          <button class="btn primary" type="button" id="copy">Copy result</button>
+          <button class="btn" type="button" id="share">Share…</button>
+        </div>
         <p class="muted" id="share-msg" aria-live="polite"></p>
         <div id="share-fallback" hidden>
           <label for="share-box">Press and hold to copy:</label>
@@ -1384,20 +1450,42 @@ svg { display: block; overflow: visible; }
         </div>
         <p class="muted" style="font-size:.85rem">Sharing shows only your catch levels and points, never the answers.</p>
       </section>
-      <section class="glass crowd" id="crowd" hidden aria-live="polite"></section>
       ${characterHtml(startLevel)}
       <section class="glass">
         <h2>Your five</h2>
         <ol class="results">${rows}</ol>
       </section>
-      <button class="btn block" type="button" id="home2">Back to start</button>
-      <p class="muted" style="text-align:center">New questions arrive at midnight.</p>`;
+      <section class="glass logbook">
+        <p class="eyebrow" style="margin:0">Logbook</p>
+        <p style="margin:.2rem 0">Streak <b>${st.current}</b> · Longest <b>${st.best}</b> · Played <b>${st.played}</b> · Average <b>${st.avg}</b> · Best <b>${st.top}</b></p>
+        <p style="margin:0">Next flight in <b id="next-flight">--:--:--</b></p>
+      </section>
+      <button class="btn block" type="button" id="home2">Back to start</button>`;
 
     document.getElementById('go-home').addEventListener('click', renderHome);
     document.getElementById('home2').addEventListener('click', renderHome);
     document.getElementById('share').addEventListener('click', onShare);
+    document.getElementById('copy').addEventListener('click', () => copyText(shareText(), document.getElementById('share-msg')));
+    startCountdown();
     focusHeading();
     loadCrowd(rec, qs.length * 100);
+  }
+
+  // Counts down to local midnight, when the next set of questions arrives.
+  let countdownTimer = null;
+  function startCountdown() {
+    clearInterval(countdownTimer);
+    const tick = () => {
+      const el = document.getElementById('next-flight');
+      if (!el) { clearInterval(countdownTimer); return; }
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const sec = Math.max(0, Math.floor((next - now) / 1000));
+      const pad = (n) => String(n).padStart(2, '0');
+      el.textContent = `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+    };
+    tick();
+    countdownTimer = setInterval(tick, 1000);
   }
 
   // ---------- compare with other players (Firestore REST, no extra library) ----------
@@ -1505,10 +1593,8 @@ svg { display: block; overflow: visible; }
         </svg>
         <div class="axis"><span>0 points</span><span>${max} points</span></div>`;
       box.innerHTML = `
-        <p class="eyebrow">You and everyone else</p>
-        <div class="crowd-head">${n > 1 ? `<span class="crowd-pct">${pct}%</span><span>of players caught fewer points today</span>` : `<span>You're the first player today. Check back later to see how you compare.</span>`}</div>
         ${graph}
-        <p class="muted" style="font-size:.85rem">${NUM.format(n)} player${n === 1 ? '' : 's'} today</p>`;
+        <p class="crowd-line">${n > 1 ? `Better than <b>${pct}%</b> of today's ${NUM.format(n)} players` : `You're the first player today`}</p>`;
       box.hidden = false;
     } catch (e) {
       /* no connection or not set up yet: leave the section hidden */
@@ -1578,7 +1664,8 @@ svg { display: block; overflow: visible; }
         bank = data;
         renderHome();
       })
-      .catch(() => {
+      .catch((e) => {
+        if (window.console) console.error(e);
         renderError(location.protocol === 'file:'
           ? 'Browsers will not load the questions file from a page opened straight from your disk. Use the local test command in the README, or the GitHub Pages link.'
           : 'Please check your internet connection and try again.');
