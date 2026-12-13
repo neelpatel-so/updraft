@@ -1,1 +1,1703 @@
-[object ArrayBuffer]
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Updraft: cast your net</title>
+<meta name="description" content="A daily number trivia game. Drop your net from the sky and catch the answer.">
+<meta name="theme-color" content="#090c2b">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg1: #070a1f; --bg2: #141040; --bg3: #2a1450;
+  --glass: rgba(255,255,255,.065); --glass-brd: rgba(255,255,255,.16);
+  --fg: #f4f6ff; --muted: #b3bbe0; --cyan: #3be4ff; --violet: #8a7dff; --pink: #ff5ad9; --amber: #ffc65c; --good: #5dffa8;
+  --focus: #ffe14d;
+}
+* { box-sizing: border-box; }
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; color: var(--fg); line-height: 1.45;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg1);
+  background-image:
+    radial-gradient(1100px 600px at 85% -10%, rgba(255,90,217,.22), transparent 60%),
+    radial-gradient(900px 520px at 0% 5%, rgba(59,228,255,.16), transparent 60%),
+    linear-gradient(180deg, var(--bg1), var(--bg2) 60%, var(--bg3));
+  background-attachment: fixed;
+}
+main { max-width: 40rem; margin: 0 auto; padding: .8rem 1rem 1.5rem; }
+h2 { font-size: 1.35rem; line-height: 1.3; margin: .15rem 0 .3rem; }
+h3 { margin: 0 0 .2rem; font-size: 1.15rem; }
+p { margin: .4rem 0; }
+a { color: var(--cyan); }
+.muted { color: var(--muted); }
+.eyebrow { font-size: .74rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.logo {
+  font-weight: 900; font-size: 2.3rem; letter-spacing: .03em; line-height: 1.1; margin: 0;
+  background: linear-gradient(90deg, var(--cyan), var(--violet) 50%, var(--pink));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.glass {
+  background: var(--glass); border: 1px solid var(--glass-brd); border-radius: 1.3rem; padding: 1rem; margin: .8rem 0;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 12px 34px rgba(0,0,0,.28);
+}
+button { font: inherit; color: var(--fg); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn {
+  min-height: 3.5rem; border-radius: 1.1rem; border: none; background: #3a3478; color: var(--fg);
+  box-shadow: 0 5px 0 #1d1947; margin-bottom: 5px;
+  padding: .7rem 1.3rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; font-size: 1.02rem;
+  transition: transform .06s, box-shadow .06s;
+}
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #1d1947; }
+.btn.primary { color: #10123a; background: #ffd65c; box-shadow: 0 5px 0 #c98a12; }
+.btn.primary:active:not(:disabled) { box-shadow: 0 1px 0 #c98a12; }
+.btn.block { display: block; width: 100%; }
+.btn:disabled { opacity: .45; cursor: default; }
+.link { background: none; border: none; color: var(--cyan); font-weight: 800; padding: .5rem .2rem; min-height: 2.75rem; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.topbar { display: flex; align-items: center; gap: .5rem; }
+.topbar .grow { flex: 1; text-align: center; }
+.pill {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .75rem; border-radius: 999px;
+  border: 1px solid var(--glass-brd); background: rgba(255,255,255,.07); font-weight: 900; font-size: .9rem;
+}
+.steps { display: flex; gap: .35rem; justify-content: center; margin: .3rem 0 .2rem; }
+.steps span { width: 2.2rem; height: .38rem; border-radius: .2rem; background: rgba(255,255,255,.18); }
+.steps span.done { background: var(--cyan); }
+.steps span.now { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+
+.timer { display: flex; align-items: center; gap: .6rem; margin: .5rem 0 0; }
+.timer .bar { flex: 1; height: .5rem; border-radius: .25rem; background: rgba(255,255,255,.12); overflow: hidden; }
+.timer .bar span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); transform-origin: left; }
+.timer .secs { font-weight: 900; font-variant-numeric: tabular-nums; min-width: 3.6rem; text-align: right; }
+.timer.low .bar span { background: linear-gradient(90deg, var(--amber), var(--pink)); }
+.timer.low .secs { color: var(--amber); }
+
+.scene { position: relative; margin: .6rem 0 .3rem; border-radius: 1.3rem; overflow: hidden; border: 1px solid var(--glass-brd); box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+.scene canvas { display: block; width: 100%; height: 17rem; touch-action: none; }
+.scene.hero canvas { height: 11rem; touch-action: auto; }
+.scene .tip {
+  position: absolute; left: .6rem; right: auto; top: .5rem; text-align: center; font-size: .78rem; font-weight: 800;
+  letter-spacing: .06em; color: #fff; opacity: .92; pointer-events: none; text-shadow: 0 1px 4px #000; transition: opacity .3s;
+}
+
+.readout { text-align: center; margin: .4rem 0 .1rem; }
+.readout .range { font-size: 1.5rem; font-weight: 900; }
+.tag { display: inline-block; margin-top: .3rem; padding: .35rem .85rem; border-radius: 999px; font-weight: 900; letter-spacing: .06em; font-size: .86rem; border: 1px solid var(--glass-brd); }
+.tag.ok { background: rgba(93,255,168,.12); color: var(--good); }
+.tag.warn { background: rgba(255,198,92,.12); color: var(--amber); }
+
+.pad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-top: .8rem; }
+.tile { border: none; border-radius: 1.1rem; background: rgba(255,255,255,.07); padding: .5rem .5rem .3rem; }
+.tile .cap { text-align: center; font-size: .7rem; font-weight: 900; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: .1rem 0 .35rem; }
+.tile .keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.key {
+  min-height: 3.3rem; border-radius: .9rem; border: none; font-size: 1.5rem; font-weight: 900; color: #10123a;
+  background: #eef0ff; box-shadow: 0 4px 0 #8f95c9; margin-bottom: 4px; transition: transform .06s, box-shadow .06s;
+}
+.key:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #8f95c9; }
+.key:disabled { opacity: .4; }
+
+details.typed { margin-top: .6rem; }
+details.typed summary { cursor: pointer; font-weight: 800; color: var(--cyan); min-height: 2.75rem; display: flex; align-items: center; justify-content: center; }
+.typed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.typed-grid label { font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+input[type=text] {
+  width: 100%; font: inherit; font-size: 1.2rem; font-weight: 800; text-align: center; min-height: 3rem; margin-top: .2rem;
+  border-radius: .9rem; border: 1px solid var(--glass-brd); background: rgba(0,0,0,.25); color: var(--fg);
+}
+input:disabled { opacity: .45; }
+.hint-line { min-height: 1.3em; font-size: .9rem; color: var(--amber); text-align: center; }
+
+.dock { position: sticky; bottom: 0; z-index: 5; padding: .7rem 0 calc(.7rem + env(safe-area-inset-bottom)); background: linear-gradient(rgba(20,16,64,0), var(--bg2) 45%); }
+
+.tier-card { display: flex; gap: .9rem; align-items: center; }
+.tier-card .art { width: 5rem; height: 5rem; flex: none; }
+.tier-name { font-size: 1.45rem; font-weight: 900; line-height: 1.15; margin: 0; letter-spacing: .02em; }
+.tier-pts { font-size: 1rem; font-weight: 900; color: var(--cyan); margin: .2rem 0 0; }
+.fact { border-left: 3px solid var(--cyan); padding-left: .8rem; margin-top: .7rem; }
+.reveal-in { animation: rise .45s ease-out; }
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .7rem 0; }
+.stats div { border: 1px solid var(--glass-brd); border-radius: 1rem; padding: .6rem .3rem; text-align: center; background: rgba(255,255,255,.04); font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stats strong { display: block; font-size: 1.7rem; color: var(--fg); letter-spacing: 0; }
+
+.char { display: flex; gap: .9rem; align-items: center; }
+.badge {
+  width: 5rem; height: 5rem; flex: none; border-radius: 1.3rem; padding: .35rem;
+  background: radial-gradient(circle at 30% 25%, rgba(59,228,255,.35), rgba(138,125,255,.2) 55%, rgba(255,90,217,.15));
+  border: 1px solid var(--glass-brd); box-shadow: 0 0 24px rgba(59,228,255,.3);
+}
+.progress { height: .7rem; border-radius: .35rem; background: rgba(255,255,255,.12); overflow: hidden; margin: .7rem 0 .3rem; }
+.progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink)); box-shadow: 0 0 10px var(--cyan); }
+.ladder { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-top: .6rem; }
+.ladder span { aspect-ratio: 1; border-radius: .6rem; padding: .15rem; background: rgba(255,255,255,.04); filter: brightness(0) drop-shadow(0 0 1px rgba(255,255,255,.35)); opacity: .85; }
+.ladder span.got { opacity: 1; filter: none; background: rgba(255,255,255,.06); }
+
+.total { font-size: 3rem; font-weight: 900; line-height: 1; margin: .3rem 0; }
+.total small { font-size: 1.1rem; color: var(--muted); font-weight: 800; }
+.done-line { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.done-line p { margin: 0; white-space: nowrap; font-size: .68rem; }
+.big-total { font-size: 4.2rem; font-weight: 900; line-height: .95; margin: .5rem 0 0; letter-spacing: -.02em; }
+.big-total small { font-size: 1rem; color: var(--muted); font-weight: 800; letter-spacing: 0; margin-left: .35rem; }
+.crowd-line { margin: .3rem 0 0; font-size: .8rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.crowd-line b { color: var(--fg); }
+.sub-head { display: flex; gap: .6rem; align-items: baseline; margin: 1.3rem 0 .5rem; border-top: 1px dashed var(--glass-brd); padding-top: .9rem; }
+.sub-head p { margin: 0; }
+.sub-head span { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.flog { position: relative; }
+.flog svg { width: 100%; height: auto; display: block; }
+.flog .ic { position: absolute; width: 12%; aspect-ratio: 1; transform: translate(-50%, -80%); }
+.chart-rows { list-style: none; margin: 0; padding: 0; }
+.chart-rows li { display: grid; grid-template-columns: .8rem 4.4rem 1fr; gap: .55rem; align-items: baseline; padding: .45rem 0; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--muted); font-size: .86rem; }
+.chart-rows li:last-child { border-bottom: 0; }
+.chart-rows li b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.chart-rows li.me { color: var(--fg); }
+.chart-rows li.me b { color: #ffd65c; }
+.chart-rows .dot { width: .6rem; height: .6rem; border-radius: 50%; background: rgba(179,187,224,.3); align-self: center; }
+.chart-rows li.me .dot { background: #ffd65c; box-shadow: 0 0 0 3px rgba(255,214,92,.25); }
+.share-row { display: grid; grid-template-columns: 1.7fr 1fr; gap: .6rem; margin-top: 1.1rem; }
+.share-row .btn { white-space: nowrap; padding-left: .6rem; padding-right: .6rem; }
+.logbook { text-align: center; font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); line-height: 1.8; }
+.logbook b { color: var(--fg); }
+.icon-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .45rem; margin: .7rem 0; }
+.icon-row .cell { background: rgba(255,255,255,.07); border-radius: .9rem; border-bottom: 3px solid rgba(0,0,0,.28); padding: .35rem .2rem .3rem; text-align: center; }
+.icon-row .cell span { display: block; width: 78%; aspect-ratio: 1; margin: 0 auto; }
+.icon-row .cell b { display: block; font-size: .85rem; font-weight: 900; color: var(--fg); }
+ol.results { list-style: none; padding: 0; margin: 0; }
+ol.results li { border-top: 1px solid var(--glass-brd); padding: .9rem 0; }
+ol.results li:first-child { border-top: none; }
+.res-head { display: flex; gap: .55rem; align-items: center; font-weight: 900; }
+.res-head .mini { width: 2.2rem; height: 2.2rem; flex: none; }
+.res-head .pts { margin-left: auto; white-space: nowrap; color: var(--cyan); }
+.source { font-size: .85rem; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .8rem; font-size: .82rem; color: var(--muted); margin-top: .6rem; }
+.legend div { display: flex; align-items: center; gap: .4rem; }
+.legend i { width: 1.5rem; height: 1.5rem; flex: none; }
+textarea { width: 100%; min-height: 7rem; font: inherit; font-size: 1rem; border-radius: .9rem; border: 1px solid var(--glass-brd); background: rgba(0,0,0,.3); color: var(--fg); padding: .6rem; }
+.banner { border: 1px dashed var(--amber); color: var(--amber); border-radius: .9rem; padding: .6rem .8rem; margin: .8rem 0; font-weight: 700; }
+details.how summary { cursor: pointer; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; min-height: 2.75rem; display: flex; align-items: center; }
+svg { display: block; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .reveal-in { animation: none; } }
+.crowd-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.crowd-pct { font-size: 2.2rem; font-weight: 900; line-height: 1; background: linear-gradient(90deg, var(--cyan), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.crowd svg { width: 100%; height: auto; display: block; margin-top: .6rem; }
+.crowd .axis { display: flex; margin-left: auto; font-size: .75rem; color: var(--muted); }
+.crowd .axis span:last-child { margin-left: auto; }
+/* Buttons grow a little under a mouse pointer. Phones and tablets skip this, so taps feel the same. */
+@media (hover: hover) and (pointer: fine) {
+  .btn, .key { transition: transform .16s ease, box-shadow .16s ease; }
+  .btn:hover:not(:disabled) { transform: scale(1.05); }
+  .btn:hover:active:not(:disabled) { transform: scale(1.05) translateY(4px); transition-duration: .06s; }
+  .key:hover:not(:disabled) { transform: scale(1.07); }
+  .key:hover:active:not(:disabled) { transform: scale(1.07) translateY(3px); transition-duration: .06s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover:not(:disabled), .key:hover:not(:disabled) { transform: none; }
+}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <p class="logo">Updraft</p>
+  <p class="muted">Loading today's questions…</p>
+  <noscript><p>Updraft needs JavaScript turned on to play.</p></noscript>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- settings ----------
+  const STORE_KEY = 'updraft.v2';
+  const QUESTIONS_URL = 'questions.json';
+  const TIME_LIMIT = 30;     // seconds per question; the net drops by itself when time runs out
+  const MAX_LOG_RATIO = 100; // a magnitude net wider than 100 times holds nothing
+  const MAX_SPREADS = 2;     // a linear net wider than 2 typical spreads holds nothing
+  const MIN_POINTS = 10;     // smallest score for any catch
+  const MIN_NET = 0.012;     // narrowest net, as a share of the sky's width
+  const MOVE_STEP = 0.02;    // how far one tap moves or resizes the net
+
+  // Animals the player grows into, from least cool to most cool, by total time spent playing (hours).
+  const LEVELS = [
+    { hours: 0,    art: 'pigeon',  name: 'Pigeon',  line: 'Street smart and never lost.' },
+    { hours: 0.25, art: 'duck',    name: 'Duck',    line: 'Calm on top, paddling hard below.' },
+    { hours: 1,    art: 'parrot',  name: 'Parrot',  line: 'Bright, bold and full of answers.' },
+    { hours: 3,    art: 'bat',     name: 'Bat',     line: 'You find answers in the dark.' },
+    { hours: 8,    art: 'peacock', name: 'Peacock', line: 'Your feathers are turning heads.' },
+    { hours: 20,   art: 'owl',     name: 'Owl',     line: 'Wise, silent and sharp-eyed.' },
+    { hours: 40,   art: 'falcon',  name: 'Falcon',  line: 'The fastest hunter in the sky.' }
+  ];
+
+  // Named catch tiers. "share" is the symbol used in the copied text, which has to be plain text.
+  const TIERS = [
+    { min: 90, art: 'legend',  name: 'Sky Legend',    share: '🦅' },
+    { min: 75, art: 'thunder', name: 'Thunder Catch', share: '⚡' },
+    { min: 55, art: 'swift',   name: 'Swift Catch',   share: '🕊️' },
+    { min: 35, art: 'steady',  name: 'Steady Catch',  share: '🐦' },
+    { min: 10, art: 'feather', name: 'Feather Catch', share: '🪶' }
+  ];
+  const TIER_WIDE = { art: 'wide', name: 'No Catch', share: '🌀' };
+  // Firebase project used to compare today's total with other players.
+  // Paste projectId and apiKey from the Firebase console. Left empty, the comparison is simply hidden.
+  const FIREBASE = { projectId: 'updraft-465fc', apiKey: 'AIzaSyAhMLXuSaFsNyPwoaSsnFdTpBNF9ks2l3A' };
+  const PLAYER_KEY = 'updraft.player';
+
+  const TIER_AWAY = { art: 'away', name: 'No Catch', share: '💨' };
+
+  const app = document.getElementById('app');
+  const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+  const REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- dates, always in the player's local time ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const keyToDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const shiftKey = (k, n) => { const d = keyToDate(k); d.setDate(d.getDate() + n); return dateKey(d); };
+  const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  // ?date=YYYY-MM-DD plays another day as a preview and saves nothing
+  const params = new URLSearchParams(location.search);
+  const previewDate = KEY_RE.test(params.get('date') || '') ? params.get('date') : null;
+  const preview = !!previewDate;
+  const today = previewDate || dateKey(new Date());
+
+  // ---------- saved progress ----------
+  // Safari may clear site storage after about a week without a visit.
+  // Anything missing or damaged is treated as a fresh start.
+  const freshStore = () => ({ version: 2, playSeconds: 0, days: {} });
+
+  function loadStore() {
+    if (preview) return freshStore();
+    let raw = null;
+    try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { return freshStore(); }
+    if (!raw) return freshStore();
+    try {
+      const s = JSON.parse(raw);
+      if (!s || s.version !== 2 || typeof s.days !== 'object' || s.days === null) return freshStore();
+      if (typeof s.playSeconds !== 'number' || !isFinite(s.playSeconds) || s.playSeconds < 0) s.playSeconds = 0;
+      for (const k of Object.keys(s.days)) {
+        const r = s.days[k];
+        if (!KEY_RE.test(k) || !r || !Array.isArray(r.answers)) delete s.days[k];
+      }
+      return s;
+    } catch (e) {
+      return freshStore();
+    }
+  }
+
+  const store = loadStore();
+
+  function saveStore() {
+    if (preview) return;
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+    catch (e) { /* storage blocked or full: play continues from memory */ }
+  }
+
+  function dayRecord(key, create) {
+    if (!store.days[key] && create) store.days[key] = { answers: [], done: false, total: 0 };
+    const r = store.days[key] || null;
+    if (r && !Array.isArray(r.starts)) r.starts = [];
+    return r;
+  }
+
+  function stats() {
+    const days = store.days;
+    const isDone = (k) => !!(days[k] && days[k].done);
+    let k = isDone(today) ? today : shiftKey(today, -1);
+    let current = 0;
+    while (isDone(k)) { current++; k = shiftKey(k, -1); }
+    const doneKeys = Object.keys(days).filter(isDone).sort();
+    let best = 0, run = 0, prev = null;
+    for (const d of doneKeys) {
+      run = (prev && shiftKey(prev, 1) === d) ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = d;
+    }
+    const totals = doneKeys.map((d) => days[d].total || 0);
+    const avg = totals.length ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : 0;
+    return { current, best, played: doneKeys.length, avg, top: totals.length ? Math.max(...totals) : 0 };
+  }
+
+  // =====================================================================
+  // Hand-made creature art (SVG), used instead of system emoji.
+  // =====================================================================
+  let artSeq = 0;
+  // Shared pieces for the creature art: soft lit gradients, friendly eyes, blush and a ground shadow.
+  const rg = (id, a, b) => `<radialGradient id="${id}" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const lg = (id, a, b, v) => `<linearGradient id="${id}" x1="0" y1="0" x2="${v ? 0 : 1}" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const shade = (id) => `<filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#0b0620" flood-opacity=".45"/></filter>`;
+  const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#1b1430"/><circle cx="${(x + r * .35).toFixed(2)}" cy="${(y - r * .38).toFixed(2)}" r="${(r * .4).toFixed(2)}" fill="#fff"/><circle cx="${(x - r * .35).toFixed(2)}" cy="${(y + r * .38).toFixed(2)}" r="${(r * .17).toFixed(2)}" fill="#fff" opacity=".85"/>`;
+  const blush = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="1.8" fill="#ff6f9f" opacity=".45"/>`;
+  const ground = (rx) => `<ellipse cx="32" cy="60.5" rx="${rx || 15}" ry="2.4" fill="#0b0620" opacity=".28"/>`;
+  const mirror = (svg) => `<g transform="translate(64 0) scale(-1 1)">${svg}</g>`;
+
+  // A round little bird in flight, facing right. Used for the catch levels so they match the birds in the sky.
+  function puff(g, cx, cy, r, a, b, wingDown) {
+    const wy = wingDown ? 1 : -1;
+    return rg(g + 'p', a, b) + lg(g + 'w', a, b, true) + '|' +
+      `<path d="M${cx - r + 3} ${cy + 1} l-${r * .7} -${r * .45} l${r * .2} ${r * .75}z" fill="${b}"/>
+       <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${g}p)"/>
+       <ellipse cx="${cx + r * .15}" cy="${cy + r * .42}" rx="${r * .62}" ry="${r * .42}" fill="#fff" opacity=".5"/>
+       <ellipse cx="${cx - r * .3}" cy="${cy + wy * r * .28}" rx="${r * .62}" ry="${r * .34}" transform="rotate(${wy * 28} ${cx - r * .3} ${cy + wy * r * .28})" fill="url(#${g}w)" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/>
+       ${eye(+(cx + r * .42).toFixed(1), +(cy - r * .22).toFixed(1), +(r * .2).toFixed(2))}
+       <path d="M${cx + r * .9} ${cy - r * .2} l${r * .45} ${r * .16} l-${r * .45} ${r * .16}z" fill="#ffb21e"/>
+       ${blush(+(cx + r * .34).toFixed(1), +(cy + r * .16).toFixed(1))}`;
+  }
+  const split = (s) => { const i = s.indexOf('|'); return [s.slice(0, i), s.slice(i + 1)]; };
+
+  // Shared scenery and body shapes for the level animals.
+  const BRANCH = `<path d="M2 55 q30 -4 60 1" stroke="#4a3322" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M50 55.4 q4 -4 9 -4" stroke="#4a3322" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M58 51.4 q2 -2 4 -1 q-2 2 -4 1z" fill="#3f7a3a"/>`;
+  const WATER = `<path d="M4 47 q28 -3 56 0 v10 q-28 3 -56 0z" fill="#2a4f8a" opacity=".55"/><path d="M8 50 q6 -1.5 12 0 M30 52 q7 -1.5 14 0 M46 49 q5 -1.2 10 0" stroke="#bfe0ff" stroke-width=".8" opacity=".7" fill="none"/>`;
+  const BODY = (id) => `<path d="M22 44 C18 34 26 24 38 24 C46 25 48 34 45 42 C41 50 30 52 22 44z" fill="url(#${id})"/>`;
+  const WING = (id) => `<path d="M24 30 C32 26 41 29 42 37 C38 45 28 50 18 53 C22 45 20 37 24 30z" fill="url(#${id})"/>`;
+
+  const ART = {
+    // Level animals, drawn in a natural style: true proportions, small eyes, real plumage.
+    pigeon: (g) => [lg(g + 'b', '#9aa2b6', '#5b6276', true) + lg(g + 'w', '#b7bdcc', '#7d8498', true) + lg(g + 'n', '#4fd1a5', '#9b5cc9') + lg(g + 'h', '#7a8299', '#4f566b', true),
+      BRANCH + `
+      <path d="M33 49 l-1 5 M37 48 l0 6" stroke="#d0556a" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M24 43 L9 57 L15 59 L28 46z" fill="#6c7387"/><path d="M11 56 L15 59 L13.5 57z M9 57 l3.5 -3 l2 2z" fill="#2c3040"/>
+      ${BODY(g + 'b')}
+      <path d="M31 48.5 C40 48 46 42 46.5 34 C44 42 38 46 31 48.5z" fill="#a9afc1"/>
+      <path d="M38 25 C43 24 46 27 46.5 31 C43 30 40 29 37 29z" fill="url(#${g}n)" opacity=".9"/>
+      ${WING(g + 'w')}
+      <path d="M26 39 q7 -3 13 -1 M24 43 q7 -3 13 -1" stroke="#2c3040" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <circle cx="42" cy="20" r="6.8" fill="url(#${g}h)"/>
+      <path d="M48 19 l4 1.6 l-4 1z" fill="#3a3540"/><path d="M47.6 18.4 q1.3 -.6 1.8 .6 q-.9 .4 -1.8 .1z" fill="#eceef4"/>
+      <circle cx="44.6" cy="18.6" r="1.6" fill="#f08a2c"/><circle cx="44.6" cy="18.6" r=".9" fill="#14121c"/><circle cx="44.9" cy="18.3" r=".3" fill="#fff"/>`],
+
+    duck: (g) => [lg(g + 'h', '#2f8c5f', '#0c3a27') + lg(g + 'b', '#c9c4ba', '#8d877c', true) + lg(g + 'c', '#8a4526', '#5a2914', true) + lg(g + 'k', '#f2d04a', '#c79a1c', true),
+      WATER + `
+      <path d="M20 44 q-8 -1 -10 -6 q5 1 9 0z" fill="#2a2a2e"/><path d="M14 37 q-2 -3 1 -4 q0 2 2 3" stroke="#2a2a2e" stroke-width="1.4" fill="none"/>
+      <path d="M17 45 C14 36 22 30 33 31 C43 31 49 36 47 43 C44 49 26 50 17 45z" fill="url(#${g}b)"/>
+      <path d="M38 31 C46 31 50 37 47 43 C45 44 42 44 40 42 C41 37 40 34 38 31z" fill="url(#${g}c)"/>
+      <path d="M20 40 C26 34 34 33 40 36 C36 41 28 43 20 40z" fill="#9a958b"/>
+      <path d="M27 40.5 l9 -2.6 l1 2.2 l-9 2.4z" fill="#2f5fd0"/><path d="M26.5 39.6 l10 -2.8 M27.5 42.6 l9.6 -2.6" stroke="#fff" stroke-width=".8"/>
+      <path d="M39 31.5 q4.5 -1.2 8 .6" stroke="#fff" stroke-width="1.6" fill="none"/>
+      <path d="M38 31 C37 25 39 17 44 15.5 C49 14.5 51 18 50 21 C49 24 46 26 46 31z" fill="url(#${g}h)"/>
+      <path d="M41 19 q3 -3 7 -2" stroke="#6fe0b0" stroke-width=".9" opacity=".6" fill="none"/>
+      <path d="M49.5 19.5 C54 19 58 20 58.5 22 C57 23.4 53 23.2 49.6 22.4z" fill="url(#${g}k)"/><circle cx="57.6" cy="21.7" r=".6" fill="#2a2a2e"/>
+      <circle cx="46.4" cy="18.6" r="1.2" fill="#14121c"/><circle cx="46.7" cy="18.3" r=".35" fill="#fff"/>`],
+
+    parrot: (g) => [lg(g + 'r', '#e8303c', '#a3121f', true) + lg(g + 'w', '#f5c31c', '#1f8f4a', true) + lg(g + 't', '#2a63d6', '#132f7a', true),
+      BRANCH + `
+      <path d="M33 49 l-1.4 5 M37 48 l0 6" stroke="#5a5a64" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M26 44 L13 63 L18 64 L30 47z" fill="url(#${g}r)"/><path d="M24 46 L12 62 L15 63 L27 48z" fill="url(#${g}t)"/>
+      ${BODY(g + 'r')}
+      <path d="M22 31 C30 26 41 29 42 37 C39 45 29 50 17 53 C21 45 18 37 22 31z" fill="url(#${g}w)"/>
+      <path d="M20 47 C25 45 31 44 36 45 C30 49 24 51 17 53z" fill="url(#${g}t)"/>
+      <path d="M24 35 q7 -2 13 1 M22 40 q8 -2 14 1" stroke="#0e5b2c" stroke-width=".8" opacity=".6" fill="none"/>
+      <circle cx="42" cy="20" r="8" fill="url(#${g}r)"/>
+      <path d="M41.5 15.5 C46 14 49.5 17 49 21 C47 24 43.5 24 42 22 C41 20 40.5 17.5 41.5 15.5z" fill="#f6efe6"/>
+      <path d="M43 18 q2 -.6 4 0 M43 20.5 q2 -.6 4 0" stroke="#b9a99c" stroke-width=".5" fill="none"/>
+      <path d="M48 16 C54 15 57.5 19.5 55 25.5 C54 23 52 22 49.6 22.4 C48.6 20.5 48 18.5 48 16z" fill="#efe5d2"/><path d="M55 25.5 C55.8 23.5 55.4 22 54.6 21" stroke="#8a7b68" stroke-width=".7" fill="none"/>
+      <path d="M49 22.6 C51.5 22 53 23 53 24.6 C51 25.4 49.6 24.6 49 22.6z" fill="#1c1a22"/>
+      <circle cx="45" cy="18" r="1.5" fill="#f2e27a"/><circle cx="45" cy="18" r=".8" fill="#14121c"/><circle cx="45.3" cy="17.7" r=".28" fill="#fff"/>`],
+
+    bat: (g) => [lg(g + 'm', '#4a3a36', '#241a18', true) + rg(g + 'f', '#7a5a46', '#3b2a20'), `
+      <path d="M30 30 C22 20 10 18 2 24 C5 27 6 31 5 35 C8 33 11 34 12 37 C14 34 18 34 20 37 C21 34 24 33 27 36 C27 33 29 32 30 30z" fill="url(#${g}m)" opacity=".95"/>
+      ${mirror(`<path d="M30 30 C22 20 10 18 2 24 C5 27 6 31 5 35 C8 33 11 34 12 37 C14 34 18 34 20 37 C21 34 24 33 27 36 C27 33 29 32 30 30z" fill="url(#${g}m)" opacity=".95"/>`)}
+      <path d="M29 29 L12 22 M29 29 L5 25 M27 31 L12 37 M28 30 L20 37 M26 30 L5 35" stroke="#6b5550" stroke-width=".7" fill="none"/>
+      ${mirror('<path d="M29 29 L12 22 M29 29 L5 25 M27 31 L12 37 M28 30 L20 37 M26 30 L5 35" stroke="#6b5550" stroke-width=".7" fill="none"/>')}
+      <ellipse cx="32" cy="36" rx="5.5" ry="9" fill="url(#${g}f)"/>
+      <path d="M28.5 31 q3.5 2 7 0 M28.5 35 q3.5 2 7 0 M29 39 q3 1.6 6 0" stroke="#9a7a62" stroke-width=".6" fill="none" opacity=".7"/>
+      <path d="M27.5 21 L26 12 L31 18.5z M36.5 21 L38 12 L33 18.5z" fill="#4a3428"/><path d="M28 19.5 L27 14 L30 18z M36 19.5 L37 14 L34 18z" fill="#8a5a4e"/>
+      <ellipse cx="32" cy="23.5" rx="5" ry="5.2" fill="url(#${g}f)"/>
+      <path d="M30 26.5 q2 2.2 4 0 q-2 .8 -4 0z" fill="#2a1a16"/>
+      <circle cx="29.8" cy="22.6" r=".9" fill="#0c0a0e"/><circle cx="34.2" cy="22.6" r=".9" fill="#0c0a0e"/>
+      <path d="M29.5 45 l-1 3 M34.5 45 l1 3" stroke="#3b2a20" stroke-width="1.2" stroke-linecap="round"/>`],
+
+    peacock: (g) => {
+      let fan = '';
+      for (let i = 0; i < 15; i++) {
+        const ang = -80 + i * (160 / 14), a = ang * Math.PI / 180, L = 27;
+        const x = 30 + Math.sin(a) * L, y = 44 - Math.cos(a) * L;
+        fan += `<path d="M30 44 L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#6b7a2e" stroke-width=".8"/>`
+          + `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.6" ry="4.6" transform="rotate(${ang.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#2f8f4e"/>`
+          + `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="2.7" ry="3.4" transform="rotate(${ang.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#b8892c"/>`
+          + `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="1.9" ry="2.4" transform="rotate(${ang.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="#1aa3a0"/>`
+          + `<ellipse cx="${x.toFixed(1)}" cy="${(y + .3).toFixed(1)}" rx="1.1" ry="1.4" fill="#0f1f6b"/>`;
+      }
+      return [rg(g + 'f', '#4f7d32', '#1c3a1a') + lg(g + 'b', '#2a6fe0', '#0b2a7a', true) + lg(g + 'w', '#b89a6a', '#6e5636', true),
+        `<path d="M30 44 m-28 0 a28 28 0 0 1 56 0z" fill="url(#${g}f)" opacity=".55"/>` + fan + `
+        <path d="M27 56 l-1 5 M32 56 l1 5" stroke="#8a8a92" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M22 50 C21 42 26 38 31 38 C37 38 39 44 37 50 C34 56 25 56 22 50z" fill="url(#${g}w)"/>
+        <path d="M28 40 C27 33 30 27 33 22 C35 19 38 20 37.5 23 C36 28 35 33 35 41z" fill="url(#${g}b)"/>
+        <path d="M29 47 C30 42 33 40 36 41 C37 45 35 51 31 53z" fill="url(#${g}b)"/>
+        <circle cx="35.5" cy="19.5" r="4" fill="url(#${g}b)"/>
+        <path d="M34.5 15.6 l-1.5 -5 M35.5 15.4 l0 -5.4 M36.5 15.6 l1.4 -5" stroke="#1a3a8a" stroke-width=".6"/><circle cx="33" cy="10.4" r=".9" fill="#2a6fe0"/><circle cx="35.5" cy="9.8" r=".9" fill="#2a6fe0"/><circle cx="38" cy="10.4" r=".9" fill="#2a6fe0"/>
+        <path d="M36 18 q2 -.5 3 .4 M36 21 q2 .3 3 -.4" stroke="#fff" stroke-width=".7" fill="none"/>
+        <path d="M39.2 19.2 l3 .8 l-3 .8z" fill="#9a8f80"/>
+        <circle cx="37.2" cy="19.4" r=".75" fill="#0c0a0e"/>`];
+    },
+
+    owl: (g) => [rg(g + 'b', '#9a7650', '#4f3720') + rg(g + 'd', '#d9a05f', '#9a6532') + rg(g + 'e', '#ffd23a', '#e89b0c'),
+      BRANCH + `
+      <path d="M26 53 l-2 4 M28 53 v4 M30 53 l2 4 M34 53 l-2 4 M36 53 v4 M38 53 l2 4" stroke="#3a2c1c" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M18 24 L15 9 L25 19z M46 24 L49 9 L39 19z" fill="#4f3720"/><path d="M17.5 20 L16.5 12 L22 18z M46.5 20 L47.5 12 L42 18z" fill="#2f2014"/>
+      <path d="M32 54 C18 54 14 44 15 33 C16 22 22 16 32 16 C42 16 48 22 49 33 C50 44 46 54 32 54z" fill="url(#${g}b)"/>
+      <path d="M17 34 C16 44 19 52 26 54 C21 47 20 40 21 33z" fill="#3e2c1a"/>${mirror('<path d="M17 34 C16 44 19 52 26 54 C21 47 20 40 21 33z" fill="#3e2c1a"/>')}
+      <path d="M24 36 C24 46 27 52 32 53 C37 52 40 46 40 36 C37 39 27 39 24 36z" fill="#d8c2a0"/>
+      <path d="M25 40 h3 M30 41 h4 M36 40 h3 M26 44 h3 M31 45 h3 M35 44 h3 M28 48 h3 M33 48 h3" stroke="#5a4028" stroke-width="1" stroke-linecap="round"/>
+      <path d="M27 36 q5 3 10 0" stroke="#f2eadc" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="25.5" cy="27" r="7" fill="url(#${g}d)"/><circle cx="38.5" cy="27" r="7" fill="url(#${g}d)"/>
+      <path d="M18.5 27 a7 7 0 0 1 7 -7 M45.5 27 a7 7 0 0 0 -7 -7" stroke="#2f2014" stroke-width="1.3" fill="none"/>
+      <circle cx="26" cy="27" r="3.6" fill="url(#${g}e)"/><circle cx="38" cy="27" r="3.6" fill="url(#${g}e)"/>
+      <circle cx="26" cy="27" r="2" fill="#0c0a0e"/><circle cx="38" cy="27" r="2" fill="#0c0a0e"/>
+      <circle cx="26.7" cy="26.3" r=".55" fill="#fff"/><circle cx="38.7" cy="26.3" r=".55" fill="#fff"/>
+      <path d="M30.6 30 L32 34.5 L33.4 30z" fill="#2a2420"/>
+      <path d="M22 21 l1 1 M41 21 l-1 1 M20 31 l1 .5 M44 31 l-1 .5" stroke="#2f2014" stroke-width=".8"/>`],
+
+    falcon: (g) => [lg(g + 'b', '#5e6b86', '#2a3145', true) + lg(g + 'w', '#4d5a76', '#1f2536', true) + lg(g + 'c', '#f4efe4', '#ddd3c0', true),
+      BRANCH + `
+      <path d="M33 49 l-1 5 M37 48 l0 6" stroke="#f2c230" stroke-width="2" stroke-linecap="round"/>
+      <path d="M26 42 L17 61 L23 62 L30 45z" fill="#3a4258"/><path d="M20 55 h5 M19 58 h5" stroke="#1a1f2c" stroke-width=".8"/>
+      <path d="M24 44 C19 33 25 22 37 21 C46 21 49 31 46 40 C43 48 32 52 24 44z" fill="url(#${g}b)"/>
+      <path d="M33 48 C41 47 47 40 46.5 31 C46 27 44 25 41 25 C40 32 37 41 33 48z" fill="url(#${g}c)"/>
+      <path d="M41 30 h4 M40 33.5 h5.6 M38.6 37 h6.6 M37.4 40.5 h6.4 M35.8 44 h5.6" stroke="#4a4a58" stroke-width=".9" stroke-dasharray="1.6 1"/>
+      <path d="M22 30 C30 25 39 28 39 36 C36 45 28 50 20 58 C20 48 18 38 22 30z" fill="url(#${g}w)"/>
+      <path d="M24 36 q6 -2 12 0 M23 41 q6 -2 11 0 M22 46 q5 -2 9 0" stroke="#7a87a6" stroke-width=".7" fill="none" opacity=".7"/>
+      <path d="M36 16 C40 12 47 13 48.5 17.5 C49.5 21 48 24.5 45 26 C42 27.5 38 27 36 25 C34.5 22 34.5 18.5 36 16z" fill="#262c3c"/>
+      <path d="M41 21 C43 20 46 20.5 47.6 22.6 C46.5 25.3 44 26.6 41 26.4z" fill="url(#${g}c)"/>
+      <path d="M42.6 20.4 C42.4 23 42.8 25 44 26.8" stroke="#14161f" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M48 18 C51 18 52.6 20 51.8 22.6 C51 21.6 50 21.2 48.6 21.4z" fill="#2b2d36"/><path d="M47.6 17.6 q1.6 -.4 1.8 1" stroke="#f2c230" stroke-width="1.1" fill="none"/>
+      <circle cx="45" cy="18.5" r="1.9" fill="#f2c230"/><circle cx="45" cy="18.5" r="1.25" fill="#0c0a0e"/><circle cx="45.4" cy="18.1" r=".35" fill="#fff"/>`],
+
+
+    // catch levels
+    feather: (g) => [lg(g + 'a', '#f1ecff', '#8a7dff'), `
+      <path d="M48 5 q-31 7 -29 43 l4 4 q34 -10 25 -47z" fill="url(#${g}a)"/>
+      <path d="M17 59 L45 11" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M26 42 l-6 -3 M30 34 l-7 -4 M34 26 l-6 -4 M29 44 l7 1 M33 36 l7 0 M37 28 l6 -1" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M52 40 l1.2 3 l3 1.2 l-3 1.2 l-1.2 3 l-1.2 -3 l-3 -1.2 l3 -1.2z" fill="#fff"/>`],
+    steady: (g) => { const [d, b] = split(puff(g, 30, 34, 15, '#bfe9ff', '#3b8bff', true)); return [d, b]; },
+    swift: (g) => { const [d, b] = split(puff(g, 34, 32, 14, '#9ff3ff', '#2ec9e6', false)); return [d, `
+      <path d="M2 30 h10 M4 38 h12 M8 46 h8" stroke="#9ff3ff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>` + b]; },
+    thunder: (g) => { const [d, b] = split(puff(g, 30, 36, 14, '#ffd0f0', '#ff5ad9', false)); return [d + lg(g + 'z', '#fff6b8', '#ffc23b', true), b + `
+      <path d="M50 2 l-10 17 h7 l-5 15 l14 -20 h-7 l5 -12z" fill="url(#${g}z)" stroke="#fff" stroke-width="1"/>`]; },
+    legend: (g) => {
+      const e = ART.falcon(g + 'e');
+      return [e[0] + lg(g + 'r', '#ffe27a', '#ff5ad9') + lg(g + 'c', '#fff3a6', '#ffb21e', true),
+        `<circle cx="32" cy="34" r="28" fill="none" stroke="url(#${g}r)" stroke-width="2.6"/>
+         <g transform="translate(6.4 9) scale(.8)">${e[1]}</g>
+         <path d="M23 13 l2 -9 l4 5 l3 -7 l3 7 l4 -5 l2 9z" fill="url(#${g}c)" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>`];
+    },
+    wide: (g) => [lg(g + 'a', '#ffd36b', '#ff7a59', true), `
+      <path d="M8 14 h48 q-2 28 -24 36 q-22 -8 -24 -36z" fill="rgba(255,211,107,.14)" stroke="url(#${g}a)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M14 14 q4 20 18 36 M50 14 q-4 20 -18 36 M22 14 q6 16 10 36 M42 14 q-6 16 -10 36 M9 22 h46 M12 32 h40" stroke="url(#${g}a)" stroke-width="1.3" fill="none"/>
+      <ellipse cx="38" cy="38" rx="7" ry="5.5" fill="#1b1430" stroke="url(#${g}a)" stroke-width="1.6"/>`],
+    away: (g) => { const [d, b] = split(puff(g, 42, 22, 10, '#e6ebff', '#7c85b8', false)); return [d, `
+      <circle cx="12" cy="48" r="5" fill="#e6ebff" opacity=".55"/><circle cx="20" cy="42" r="4" fill="#e6ebff" opacity=".45"/><circle cx="27" cy="36" r="3" fill="#e6ebff" opacity=".35"/>` + b]; }
+  };
+
+  function art(kind, label) {
+    const g = 'a' + (++artSeq);
+    const [defs, body] = ART[kind](g);
+    return `<svg viewBox="0 0 64 64" width="100%" height="100%" role="img" aria-label="${label}"><defs>${defs}${shade(g + 'f')}</defs><g filter="url(#${g}f)">${body}</g></svg>`;
+  }
+
+  // ---------- time played and animal level ----------
+  // Counts seconds only while a question is on screen and the page is visible.
+  let screen = 'home';
+  let unsavedSeconds = 0;
+  setInterval(() => {
+    if (screen !== 'play' || document.visibilityState !== 'visible') return;
+    store.playSeconds += 1;
+    unsavedSeconds += 1;
+    if (unsavedSeconds >= 15) { unsavedSeconds = 0; saveStore(); }
+  }, 1000);
+
+  function levelIndex(seconds) {
+    const h = seconds / 3600;
+    let i = 0;
+    while (i + 1 < LEVELS.length && h >= LEVELS[i + 1].hours) i++;
+    return i;
+  }
+
+  function timeText(seconds) {
+    const m = Math.floor(seconds / 60);
+    if (m < 60) return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+    const h = Math.floor(m / 60), r = m % 60;
+    return `${h} ${h === 1 ? 'hour' : 'hours'}${r ? ` ${r} min` : ''}`;
+  }
+
+  function characterHtml(levelUpFrom) {
+    const s = store.playSeconds;
+    const i = levelIndex(s);
+    const lv = LEVELS[i];
+    const next = LEVELS[i + 1];
+    let progress;
+    if (next) {
+      const from = lv.hours * 3600, to = next.hours * 3600;
+      const pct = Math.max(0, Math.min(100, ((s - from) / (to - from)) * 100));
+      const left = Math.max(60, to - s);
+      progress = `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Progress to the next animal"><span style="width:${pct}%"></span></div>
+        <p class="muted">Keep playing to unlock the next animal.</p>`;
+    } else {
+      progress = '<p class="muted">You have reached the top of the sky!</p>';
+    }
+    const up = typeof levelUpFrom === 'number' && levelUpFrom < i;
+    const ladder = LEVELS.map((l, n) => n <= i ? `<span class="got" title="${l.name}">${art(l.art, l.name)}</span>` : `<span title="Locked">${art(l.art, 'Locked animal')}</span>`).join('');
+    return `<section class="glass${up ? ' reveal-in' : ''}">
+      ${up ? `<p class="tier-name" style="margin-bottom:.5rem">Level up! You're now a ${lv.name}!</p>` : ''}
+      <div class="char"><div class="badge">${art(lv.art, lv.name)}</div>
+        <div><p class="eyebrow">Level ${i + 1} of ${LEVELS.length}</p><h3>${lv.name}</h3><p class="muted">${lv.line}</p></div></div>
+      ${progress}
+      <div class="ladder" aria-label="Animal levels: ${i + 1} of ${LEVELS.length} unlocked">${ladder}</div>
+    </section>`;
+  }
+
+  // ---------- question data ----------
+  let bank = null;
+
+  function validQuestion(q) {
+    const num = (x) => typeof x === 'number' && isFinite(x);
+    if (!q || typeof q.prompt !== 'string') return false;
+    if (!num(q.answer) || !num(q.slider_min) || !num(q.slider_max) || q.slider_max <= q.slider_min) return false;
+    if (q.scoring === 'log') return q.answer > 0 && q.slider_min > 0;
+    if (q.scoring === 'linear') return num(q.typical_spread) && q.typical_spread > 0;
+    return false;
+  }
+
+  const questionsToday = () => bank.questions.filter((q) => q.date === today && validQuestion(q));
+
+  // ---------- numbers ----------
+  const isLog = (q) => q.scoring === 'log';
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function roundVal(q, v) {
+    const dec = q.decimals || 0;
+    if (isLog(q)) v = Number(v.toPrecision(3));
+    const f = Math.pow(10, dec);
+    let r = Math.round(v * f) / f;
+    if (isLog(q) && r <= 0) r = 1 / f;
+    return clamp(r, q.slider_min, q.slider_max);
+  }
+
+  function fracToVal(q, t) {
+    t = clamp(t, 0, 1);
+    if (isLog(q)) {
+      const a = Math.log10(q.slider_min), b = Math.log10(q.slider_max);
+      return roundVal(q, Math.pow(10, a + (b - a) * t));
+    }
+    return roundVal(q, q.slider_min + (q.slider_max - q.slider_min) * t);
+  }
+
+  function valToFrac(q, v) {
+    v = clamp(v, q.slider_min, q.slider_max);
+    if (isLog(q)) {
+      const a = Math.log10(q.slider_min), b = Math.log10(q.slider_max);
+      return (Math.log10(v) - a) / (b - a);
+    }
+    return (v - q.slider_min) / (q.slider_max - q.slider_min);
+  }
+
+  const fmt = (q, v) => (q.display === 'year' ? String(v) : NUM.format(v));
+
+  function withUnit(q, v) {
+    const s = fmt(q, v);
+    if (!q.unit) return s;
+    if (q.unit === '%' || q.unit.charAt(0) === '°') return s + q.unit;
+    const unit = (v === 1 && /^[A-Za-z]{3,}s$/.test(q.unit)) ? q.unit.slice(0, -1) : q.unit;
+    return s + ' ' + unit;
+  }
+
+  function parseTyped(s) {
+    s = String(s).trim().replace(/[−–—]/g, '-').replace(/[,\s_]/g, '');
+    if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    return Number(s);
+  }
+
+  // ---------- scoring ----------
+  function scoreNet(q, low, high) {
+    const caught = q.answer >= low && q.answer <= high;
+    let raw, tooWide;
+    if (isLog(q)) {
+      const ratio = high / low;
+      tooWide = ratio > MAX_LOG_RATIO;
+      raw = 100 * (1 - Math.log10(ratio) / 2);
+    } else {
+      const width = high - low;
+      tooWide = width > MAX_SPREADS * q.typical_spread;
+      raw = 100 * (1 - width / q.typical_spread / 2);
+    }
+    const potential = tooWide ? 0 : Math.max(MIN_POINTS, Math.round(raw));
+    return { caught, tooWide, potential, points: caught ? potential : 0 };
+  }
+
+  function tierFor(a) {
+    if (!a.caught) return TIER_AWAY;
+    if (a.tooWide) return TIER_WIDE;
+    return TIERS.find((t) => a.points >= t.min) || TIERS[TIERS.length - 1];
+  }
+
+  // How good the whole day was, from the day's total.
+  const DAY_RATINGS = [
+    { min: 0.9, name: 'Legendary Catch', line: 'Top of the sky. Untouchable.' },
+    { min: 0.7, name: 'Amazing Catch', line: 'Above the clouds. Superb.' },
+    { min: 0.5, name: 'Great Catch', line: 'Riding the jet stream.' },
+    { min: 0.3, name: 'Good Catch', line: 'Steady wings, solid flight.' },
+    { min: 0.1, name: 'Nice Try', line: 'Off the ground. Keep climbing.' },
+    { min: 0, name: 'Tomorrow Is a New Sky', line: 'Fresh winds tomorrow.' }
+  ];
+  const dayRating = (total, max) => DAY_RATINGS.find((r) => total / max >= r.min).name;
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null;
+  const topic = () => (bank && bank.topics && bank.topics[today]) || '';
+  const pageUrl = () => location.origin + location.pathname;
+
+  function focusHeading() {
+    const h = app.querySelector('h1, h2');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
+  }
+
+  // =====================================================================
+  // Sky scene: animated dusk sky, a jet carrying the net, and flying birds.
+  // =====================================================================
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const easeInOut = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+
+  let sky = null; // the live scene, if any
+
+  function makeSky(canvas, opts) {
+    const s = {
+      canvas, ctx: canvas.getContext('2d'), w: 0, h: 0, dpr: 1,
+      hero: !!opts.hero, q: opts.q || null,
+      lo: 0.3, hi: 0.7, planeX: 0.5,
+      stars: [], clouds: [], birds: [], sparks: [],
+      reveal: null, start: performance.now()
+    };
+    for (let i = 0; i < 70; i++) s.stars.push({ x: Math.random(), y: Math.random() * 0.5, r: Math.random() * 1.3 + .3, p: Math.random() * 6.28 });
+    for (let i = 0; i < 5; i++) s.clouds.push({ x: Math.random() * 1.2 - 0.1, y: 0.3 + i * 0.13 + Math.random() * 0.05, s: 0.7 + Math.random() * 0.7, sp: 0.006 + Math.random() * 0.01, a: 0.2 + Math.random() * 0.18 });
+    const palette = [['#d8f6ff', '#3b9bff'], ['#ffe0f5', '#ff5ab8'], ['#fff3b8', '#ffa62b'], ['#e4dcff', '#7b5cff'], ['#d6ffe9', '#22c48a']];
+    for (let i = 0; i < (s.hero ? 0 : 5); i++) {
+      const dir = Math.random() < .5 ? 1 : -1;
+      s.birds.push({ x: Math.random(), y: 0.44 + Math.random() * 0.32, v: (0.04 + Math.random() * 0.05) * dir, size: 0.9 + Math.random() * 0.5, ph: Math.random() * 6.28, col: palette[i % palette.length] });
+    }
+    resizeSky(s);
+    const loop = (now) => {
+      if (!s.canvas.isConnected) return; // screen changed: stop drawing
+      drawSky(s, now);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    return s;
+  }
+
+  function resizeSky(s) {
+    const r = s.canvas.getBoundingClientRect();
+    s.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    s.w = Math.max(200, r.width);
+    s.h = Math.max(150, r.height);
+    s.canvas.width = Math.round(s.w * s.dpr);
+    s.canvas.height = Math.round(s.h * s.dpr);
+  }
+  window.addEventListener('resize', () => { if (sky && sky.canvas.isConnected) resizeSky(sky); });
+
+  const MARGIN = 30;
+  const skyX = (s, f) => MARGIN + f * (s.w - 2 * MARGIN);
+  const skyFrac = (s, x) => clamp((x - MARGIN) / (s.w - 2 * MARGIN), 0, 1);
+  const planeY = (s) => s.h * 0.2;
+  const idleNetTop = (s) => s.h * 0.4;
+  const catchY = (s) => s.h * 0.68;
+  const netDepth = (s) => s.h * 0.15;
+
+  function drawSky(s, now) {
+    const ctx = s.ctx, w = s.w, h = s.h, t = (now - s.start) / 1000;
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+
+    // dusk gradient
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#060924'); g.addColorStop(.45, '#22115a'); g.addColorStop(.8, '#62236f'); g.addColorStop(1, '#ff7a59');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+    // stars
+    ctx.fillStyle = '#fff';
+    for (const st of s.stars) {
+      ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 1.3 + st.p));
+      ctx.beginPath(); ctx.arc(st.x * w, st.y * h, st.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // glowing sun on the horizon
+    const sun = ctx.createRadialGradient(w * .78, h * 1.04, 4, w * .78, h * 1.04, h * .6);
+    sun.addColorStop(0, 'rgba(255,214,120,.95)'); sun.addColorStop(.3, 'rgba(255,120,140,.35)'); sun.addColorStop(1, 'rgba(255,120,140,0)');
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, w, h);
+
+    // glassy clouds
+    for (const c of s.clouds) {
+      if (!REDUCED) { c.x += c.sp / 60; if (c.x > 1.3) c.x = -0.3; }
+      drawCloud(ctx, c.x * w, c.y * h, c.s * Math.min(1.2, w / 420), c.a);
+    }
+
+    if (!s.hero) drawScale(s);
+
+    // flying birds
+    for (const b of s.birds) {
+      if (!REDUCED) { b.x += b.v / 60; if (b.x > 1.1) b.x = -0.1; if (b.x < -0.1) b.x = 1.1; }
+      drawBird(ctx, b.x * w, b.y * h + Math.sin(t * 2 + b.ph) * 4, b.size, b.v > 0 ? 1 : -1, t * 9 + b.ph, b.col, 0.85, false);
+    }
+
+    // net, cables and jet
+    let lo = s.lo, hi = s.hi;
+    if (s.hero) { lo = 0.36 + Math.sin(t * .6) * 0.12; hi = lo + 0.28; }
+    const mid = (lo + hi) / 2;
+    s.planeX += (mid - s.planeX) * (REDUCED ? 1 : 0.14);
+    let netTop = idleNetTop(s), close = 0, carry = null;
+    if (s.reveal) ({ netTop, close, carry } = revealFrame(s, now));
+    drawCables(ctx, skyX(s, s.planeX), planeY(s) + 9, skyX(s, lo), skyX(s, hi), netTop, t);
+    const gold = ['#fff6c2', '#ffb21e'];
+    if (carry && carry.inside) drawBird(ctx, carry.x, carry.y, 1.5, carry.dir, t * 12, gold, 1, true);
+    drawNet(ctx, skyX(s, lo), skyX(s, hi), netTop, netDepth(s), close, !s.reveal && !s.hero, t);
+    if (carry && !carry.inside) drawBird(ctx, carry.x, carry.y, 1.5, carry.dir, t * 12, gold, 1, true);
+    drawJet(ctx, skyX(s, s.planeX), planeY(s) + Math.sin(t * 2.2) * 3, Math.min(1.25, w / 420), t);
+
+    // sparkles after a catch
+    for (const p of s.sparks) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= 0.02;
+      if (p.life > 0) { ctx.globalAlpha = p.life; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 6.283); ctx.fill(); }
+    }
+    s.sparks = s.sparks.filter((p) => p.life > 0);
+    ctx.globalAlpha = 1;
+
+    if (s.reveal) drawAnswerMarker(s, now);
+  }
+
+  // A soft, layered cloud with a bright rim, so it reads as glass rather than cotton.
+  function drawCloud(ctx, x, y, k, a) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(k, k);
+    const g = ctx.createLinearGradient(0, -22, 0, 10);
+    g.addColorStop(0, `rgba(255,220,245,${a + .25})`); g.addColorStop(1, `rgba(140,110,220,${a * .5})`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-46, 8);
+    ctx.bezierCurveTo(-50, -6, -34, -12, -26, -8);
+    ctx.bezierCurveTo(-22, -26, 4, -28, 8, -12);
+    ctx.bezierCurveTo(14, -22, 34, -18, 34, -6);
+    ctx.bezierCurveTo(48, -6, 52, 8, 40, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${a + .2})`; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(-26, -8); ctx.bezierCurveTo(-22, -26, 4, -28, 8, -12); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawScale(s) {
+    const ctx = s.ctx, y = s.h - 22;
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(skyX(s, 0), y); ctx.lineTo(skyX(s, 1), y); ctx.stroke();
+    ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.textBaseline = 'top';
+    const ticks = [0, 0.25, 0.5, 0.75, 1];
+    ticks.forEach((f, i) => {
+      const x = skyX(s, f);
+      ctx.beginPath(); ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.stroke();
+      const label = fmt(s.q, fracToVal(s.q, f));
+      ctx.textAlign = i === 0 ? 'left' : (i === ticks.length - 1 ? 'right' : 'center');
+      ctx.fillText(label, i === 0 ? x - 6 : (i === ticks.length - 1 ? x + 6 : x), y + 6);
+    });
+  }
+
+  // Two glowing beams from the jet to the net, with light pulses running down them.
+  function drawCables(ctx, px, py, xl, xr, top, t) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(59,228,255,.8)'; ctx.lineWidth = 1.6;
+    ctx.shadowColor = '#3be4ff'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(px - 6, py); ctx.lineTo(xl, top); ctx.moveTo(px + 6, py); ctx.lineTo(xr, top); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    const f = (t * 0.8) % 1;
+    for (const [x0, x1] of [[px - 6, xl], [px + 6, xr]]) {
+      ctx.beginPath(); ctx.arc(lerp(x0, x1, f), lerp(py, top, f), 2, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // A soft net bag: a bright rim bar with a diamond mesh that sags into a rounded pouch.
+  function drawNet(ctx, xl, xr, top, depth, close, handles, t) {
+    const midX = (xl + xr) / 2, half = (xr - xl) / 2;
+    const sway = Math.sin(t * 1.6) * 2;
+    // point on the bag: u runs across (-1..1), v runs down (0..1)
+    const P = (u, v) => {
+      const narrow = 1 - 0.32 * Math.pow(v, 1.6) - close * 0.7 * v;
+      const y = top + depth * v * (0.7 + 0.3 * Math.cos(u * Math.PI / 2)) + sway * v * v;
+      return [midX + u * half * narrow + sway * v * 0.6, y];
+    };
+    ctx.save();
+    // pouch shape
+    ctx.beginPath();
+    let p = P(-1, 0); ctx.moveTo(p[0], p[1]);
+    for (let i = 1; i <= 20; i++) { p = P(-1, i / 20); ctx.lineTo(p[0], p[1]); }
+    for (let i = 1; i <= 24; i++) { p = P(-1 + 2 * i / 24, 1); ctx.lineTo(p[0], p[1]); }
+    for (let i = 19; i >= 0; i--) { p = P(1, i / 20); ctx.lineTo(p[0], p[1]); }
+    ctx.closePath();
+    const fill = ctx.createLinearGradient(0, top, 0, top + depth);
+    fill.addColorStop(0, 'rgba(160,240,255,.20)'); fill.addColorStop(1, 'rgba(255,140,230,.16)');
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(230,250,255,.85)'; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.clip();
+    // diamond mesh
+    const cells = Math.max(4, Math.round((xr - xl) / 16));
+    ctx.strokeStyle = 'rgba(230,250,255,.6)'; ctx.lineWidth = 1.1;
+    for (let k = -cells; k <= cells * 2; k++) {
+      for (const dirn of [1, -1]) {
+        ctx.beginPath();
+        let started = false;
+        for (let j = 0; j <= 16; j++) {
+          const v = j / 16, u = -1 + (2 * k / cells) + dirn * v * 2 * (depth / (xr - xl + 1)) * 1.8;
+          if (u < -1.05 || u > 1.05) { started = false; continue; }
+          const q = P(u, v);
+          if (started) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); started = true; }
+        }
+        ctx.stroke();
+      }
+    }
+    // knots
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    for (let r = 1; r <= 3; r++) {
+      const v = r / 4;
+      for (let i = 0; i <= cells; i++) { const q = P(-1 + 2 * i / cells, v); ctx.beginPath(); ctx.arc(q[0], q[1], 1.1, 0, 6.283); ctx.fill(); }
+    }
+    ctx.restore();
+    // rim bar
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(59,228,255,.9)'; ctx.shadowBlur = 12;
+    const rim = ctx.createLinearGradient(xl, 0, xr, 0);
+    rim.addColorStop(0, '#3be4ff'); rim.addColorStop(.5, '#ffffff'); rim.addColorStop(1, '#ff8be6');
+    ctx.strokeStyle = rim; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(xl, top); ctx.lineTo(xr, top); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(xl + 4, top - 1.5); ctx.lineTo(xr - 4, top - 1.5); ctx.stroke();
+    if (handles) {
+      for (const [x, d] of [[xl, -1], [xr, 1]]) {
+        const hg = ctx.createRadialGradient(x - 3, top - 3, 1, x, top, 12);
+        hg.addColorStop(0, '#ffffff'); hg.addColorStop(1, '#bde9ff');
+        ctx.shadowColor = 'rgba(11,6,32,.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(x, top, 11, 0, 6.283); ctx.fill();
+        ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+        ctx.fillStyle = '#4a3aa8';
+        ctx.beginPath(); ctx.moveTo(x + d * 5.5, top); ctx.lineTo(x + d * 0.5, top - 4.5); ctx.lineTo(x + d * 0.5, top + 4.5); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - d * 5.5, top); ctx.lineTo(x - d * 0.5, top - 4.5); ctx.lineTo(x - d * 0.5, top + 4.5); ctx.closePath(); ctx.globalAlpha = .45; ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+    ctx.restore();
+  }
+
+  // A sleek drone-jet: swept wings, glowing canopy and twin engine trails.
+  function drawJet(ctx, x, y, k, t) {
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(k, k);
+    // engine trails
+    for (const dy of [-2, 3]) {
+      const flame = ctx.createLinearGradient(-90, 0, -36, 0);
+      flame.addColorStop(0, 'rgba(255,90,217,0)'); flame.addColorStop(.6, 'rgba(138,125,255,.6)'); flame.addColorStop(1, 'rgba(160,245,255,1)');
+      ctx.fillStyle = flame;
+      ctx.beginPath(); ctx.ellipse(-60, dy, 26 + Math.sin(t * 28 + dy) * 2.5, 2.6, 0, 0, 6.283); ctx.fill();
+    }
+    // far wing
+    ctx.fillStyle = '#3a3f86';
+    ctx.beginPath(); ctx.moveTo(-4, -3); ctx.lineTo(12, -3); ctx.lineTo(-22, -17); ctx.lineTo(-32, -17); ctx.closePath(); ctx.fill();
+    // body
+    const body = ctx.createLinearGradient(0, -9, 0, 9);
+    body.addColorStop(0, '#f4f6ff'); body.addColorStop(.55, '#aab3e8'); body.addColorStop(1, '#4b4f99');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(-40, -4); ctx.lineTo(-10, -8); ctx.quadraticCurveTo(30, -9, 58, 0);
+    ctx.quadraticCurveTo(30, 7, -10, 7); ctx.lineTo(-40, 5); ctx.closePath(); ctx.fill();
+    // engine pods
+    ctx.fillStyle = '#2a2f6e';
+    ctx.beginPath(); ctx.ellipse(-36, 0, 6, 5, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#9ff3ff';
+    ctx.beginPath(); ctx.ellipse(-41, 0, 2, 4, 0, 0, 6.283); ctx.fill();
+    // tail fins
+    const fin = ctx.createLinearGradient(-44, -22, -26, -4);
+    fin.addColorStop(0, '#ff5ad9'); fin.addColorStop(1, '#8a7dff');
+    ctx.fillStyle = fin;
+    ctx.beginPath(); ctx.moveTo(-38, -4); ctx.lineTo(-50, -22); ctx.lineTo(-41, -22); ctx.lineTo(-24, -6); ctx.closePath(); ctx.fill();
+    // near wing
+    const wing = ctx.createLinearGradient(0, 0, -24, 24);
+    wing.addColorStop(0, '#e9ecff'); wing.addColorStop(1, '#8a7dff');
+    ctx.fillStyle = wing;
+    ctx.beginPath(); ctx.moveTo(-6, 3); ctx.lineTo(18, 3); ctx.lineTo(-24, 24); ctx.lineTo(-36, 24); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#3be4ff'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(14, 4); ctx.lineTo(-26, 23); ctx.stroke();
+    // canopy
+    const can = ctx.createLinearGradient(18, -9, 44, 0);
+    can.addColorStop(0, '#3be4ff'); can.addColorStop(1, '#1b2a6b');
+    ctx.fillStyle = can;
+    ctx.shadowColor = '#3be4ff'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(16, -6); ctx.quadraticCurveTo(30, -12, 46, -2); ctx.lineTo(16, -2); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    // running lights
+    ctx.fillStyle = Math.sin(t * 6) > 0 ? '#ff5ad9' : 'rgba(255,90,217,.25)';
+    ctx.beginPath(); ctx.arc(-49, -22, 2.2, 0, 6.283); ctx.fill();
+    ctx.fillStyle = Math.sin(t * 6 + 3) > 0 ? '#5dffa8' : 'rgba(93,255,168,.25)';
+    ctx.beginPath(); ctx.arc(-35, 24, 2, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+
+  // A round little bird with a big eye, flapping as it flies. dir 1 faces right, -1 faces left.
+  // col is [light, dark] for the body shading.
+  function drawBird(ctx, x, y, size, dir, phase, col, alpha, glow) {
+    const flap = Math.sin(phase);
+    const [lite, dark] = Array.isArray(col) ? col : [col, col];
+    ctx.save();
+    ctx.translate(x, y); ctx.scale(dir * size, size);
+    ctx.globalAlpha = alpha;
+    if (glow) { ctx.shadowColor = lite; ctx.shadowBlur = 20; }
+    // far wing
+    ctx.fillStyle = dark; ctx.globalAlpha = alpha * 0.6;
+    ctx.beginPath(); ctx.ellipse(1, -4 - flap * 2.5, 5, 2.6, -0.5 - flap * 0.7, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = alpha;
+    // tail
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-13, -4); ctx.quadraticCurveTo(-12, 1, -12, 4); ctx.closePath(); ctx.fill();
+    // round body
+    const bg = ctx.createRadialGradient(-2, -4, 1, 0, 0, 10);
+    bg.addColorStop(0, lite); bg.addColorStop(1, dark);
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(0, 0, 8, 0, 6.283); ctx.fill();
+    ctx.shadowBlur = 0;
+    // belly
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.ellipse(1, 3.4, 5, 3.2, 0, 0, 6.283); ctx.fill();
+    // eye
+    ctx.fillStyle = '#1b1430'; ctx.beginPath(); ctx.arc(3.6, -1.8, 1.8, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(4.2, -2.5, 0.75, 0, 6.283); ctx.fill();
+    // blush and beak
+    ctx.fillStyle = 'rgba(255,111,159,.5)'; ctx.beginPath(); ctx.ellipse(2.8, 1.4, 1.6, 1, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#ffb21e';
+    ctx.beginPath(); ctx.moveTo(7.2, -2.4); ctx.lineTo(11, -1); ctx.lineTo(7.2, 0.4); ctx.closePath(); ctx.fill();
+    // near wing
+    const wg = ctx.createLinearGradient(0, -8, 0, 3);
+    wg.addColorStop(0, lite); wg.addColorStop(1, dark);
+    ctx.fillStyle = wg;
+    ctx.beginPath(); ctx.ellipse(-2.5, -1.5 - flap * 3, 6, 3.3, -0.35 - flap * 0.75, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = .8; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- the drop animation ----------
+  function startReveal(s, q, caught, onLanded) {
+    const af = valToFrac(q, q.answer);
+    const mid = (s.lo + s.hi) / 2;
+    const fromLeft = caught ? af <= mid : af < s.lo;
+    s.reveal = { start: performance.now(), af, caught, fromLeft, landed: false, onLanded, k: REDUCED ? 0.25 : 1 };
+  }
+
+  function revealFrame(s, now) {
+    const r = s.reveal;
+    const t = (now - r.start) / 1000 / r.k; // seconds on the full-speed clock
+    const idle = idleNetTop(s);
+    const dropTop = catchY(s) - netDepth(s) * 0.45;
+    let netTop = lerp(idle, dropTop, easeOut(seg(t, 0, 0.7)));
+    let close = 0;
+    const ax = skyX(s, r.af), cy = catchY(s);
+    const startX = r.fromLeft ? -40 : s.w + 40;
+    let bx = lerp(startX, ax, easeInOut(seg(t, 0.3, 1.4)));
+    let by = lerp(cy - s.h * 0.12, cy, easeOut(seg(t, 0.3, 1.4))) + Math.sin(t * 6) * 2;
+    if (t >= 1.4 && !r.landed) {
+      r.landed = true;
+      if (r.caught) burst(s, ax, cy);
+      if (r.onLanded) r.onLanded();
+    }
+    if (r.caught) {
+      close = easeInOut(seg(t, 1.45, 1.8));
+      netTop = lerp(dropTop, idle + netDepth(s) * 0.15, easeInOut(seg(t, 1.8, 2.7)));
+      if (t >= 1.45) { bx = ax; by = netTop + netDepth(s) * 0.55; }
+    } else {
+      const away = easeInOut(seg(t, 1.9, 3.0));
+      bx = lerp(ax, ax + (r.fromLeft ? -1 : 1) * s.w * 0.6, away);
+      by = by - away * s.h * 0.5;
+      netTop = lerp(dropTop, idle, easeInOut(seg(t, 2.0, 2.8)));
+    }
+    return { netTop, close, carry: { x: bx, y: by, dir: r.fromLeft ? 1 : -1, inside: r.caught && t >= 1.45 } };
+  }
+
+  function drawAnswerMarker(s, now) {
+    const r = s.reveal;
+    const t = (now - r.start) / 1000 / r.k;
+    if (t < 1.4) return;
+    const ctx = s.ctx, x = skyX(s, r.af), y = s.h - 22;
+    ctx.save();
+    ctx.globalAlpha = seg(t, 1.4, 1.7);
+    ctx.strokeStyle = '#ffd36b'; ctx.setLineDash([4, 4]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, catchY(s) + 18); ctx.lineTo(x, y); ctx.stroke();
+    ctx.setLineDash([]);
+    const label = withUnit(s.q, s.q.answer);
+    ctx.font = '900 14px system-ui, -apple-system, sans-serif';
+    const tw = ctx.measureText(label).width + 18;
+    const bx = clamp(x - tw / 2, 4, s.w - tw - 4), by = catchY(s) + 22;
+    ctx.fillStyle = '#ffd36b';
+    roundRect(ctx, bx, by, tw, 24, 12); ctx.fill();
+    ctx.fillStyle = '#1a1033'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx + tw / 2, by + 12.5);
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function burst(s, x, y) {
+    if (REDUCED) return;
+    const cols = ['#3be4ff', '#ff5ad9', '#ffd36b', '#ffffff'];
+    for (let i = 0; i < 36; i++) {
+      const a = Math.random() * 6.283, sp = 1 + Math.random() * 3;
+      s.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1.5, life: 1, c: cols[i % cols.length] });
+    }
+  }
+
+  // ---------- home ----------
+  function renderHome() {
+    screen = 'home';
+    stopTimer();
+    const t = topic();
+    const qs = questionsToday();
+    const rec = dayRecord(today, false);
+    const st = stats();
+    let main;
+    if (!qs.length) {
+      main = `<section class="glass"><h2>No catch today</h2><p>Fresh questions are on their way. Come back soon!</p></section>`;
+    } else if (rec && rec.done) {
+      main = `<section class="glass"><p class="eyebrow">Today's catch</p><p class="tier-name">${dayRating(rec.total, qs.length * 100)}</p><p class="total">${rec.total} <small>points</small></p>
+        <button class="btn primary block" type="button" id="results">See today's catch</button></section>`;
+    } else if (rec && rec.answers.length) {
+      main = `<section class="glass"><p>Question ${rec.answers.length + 1} of ${qs.length} is waiting for you.</p>
+        <button class="btn primary block" type="button" id="play">Keep playing</button></section>`;
+    } else {
+      main = `<section class="glass"><p>${qs.length} new questions · ${TIME_LIMIT} seconds each</p>
+        <button class="btn primary block" type="button" id="play">Play today</button></section>`;
+    }
+
+    app.innerHTML = `
+      <p class="logo">Updraft</p>
+      ${t ? `<p class="eyebrow">Today's topic · ${esc(t)}</p>` : ''}
+      ${preview ? `<p class="banner">Preview mode. Nothing is saved.</p>` : ''}
+      <div class="scene hero" aria-hidden="true"><canvas id="sky"></canvas></div>
+      ${main}
+      <div class="stats">
+        <div><strong>${st.current}</strong>Streak</div>
+        <div><strong>${st.best}</strong>Best</div>
+        <div><strong>${st.played}</strong>Played</div>
+      </div>
+      ${characterHtml()}
+      <details class="glass how">
+        <summary>How to play</summary>
+        ${rulesHtml()}
+      </details>`;
+    sky = makeSky(document.getElementById('sky'), { hero: true });
+    const p = document.getElementById('play');
+    if (p) p.addEventListener('click', startPlay);
+    const r = document.getElementById('results');
+    if (r) r.addEventListener('click', () => renderEnd());
+  }
+
+  // ---------- play ----------
+  let play = null;
+  let timerId = 0;
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = 0; } }
+
+
+  function rulesHtml() {
+    return `<p class="eyebrow">How to play</p>
+      <h2>Catch the number</h2>
+      <p>Each question has a number for an answer. Your net hangs from a jet in the sky. Drag it to where you think the answer is, and pull its handles to make it tighter or wider.</p>
+      <p>Tap <strong>Drop the net</strong> before the ${TIME_LIMIT}-second timer runs out. If the answer flies into your net, you catch it.</p>
+      <p><strong>How points work:</strong> the tighter your net, the more points a catch is worth, up to 100 for each of the ${questionsToday().length || 5} questions. A wide net is easier to land but worth less, and a net that is far too wide, or misses, scores 0.</p>
+      <div class="legend">${TIERS.map((t) => `<div><i>${art(t.art, '')}</i>${t.name} · ${t.min}+</div>`).join('')}</div>`;
+  }
+
+  function renderRules() {
+    screen = 'rules';
+    app.innerHTML = `
+      <div class="topbar"><button class="link" type="button" id="go-home">← Home</button></div>
+      <section class="glass">${rulesHtml()}</section>
+      <div class="dock"><button class="btn primary block" type="button" id="start">Start</button></div>`;
+    document.getElementById('go-home').addEventListener('click', renderHome);
+    document.getElementById('start').addEventListener('click', () => { play.seenRules = true; renderQuestion(); });
+    focusHeading();
+  }
+
+  function startPlay() {
+    const qs = questionsToday();
+    const rec = dayRecord(today, true);
+    if (rec.done || rec.answers.length >= qs.length) { finishDay(); return; }
+    play = { qs, idx: rec.answers.length, startLevel: levelIndex(store.playSeconds) };
+    if (rec.answers.length === 0 && !rec.starts[0]) renderRules(); else renderQuestion();
+  }
+
+  function renderQuestion() {
+    screen = 'play';
+    const { qs, idx } = play;
+    const q = qs[idx];
+    const rec = dayRecord(today, true);
+    const running = rec.answers.reduce((s, a) => s + a.points, 0);
+    play.locked = false;
+    play.exact = null;
+    play.lo = 0.3; play.hi = 0.7; // start with a middle-sized net in the middle of the sky
+    // The clock keeps running across reloads, so reloading can't reset it.
+    if (!rec.starts[idx] || preview) { rec.starts[idx] = Date.now(); saveStore(); }
+    play.deadline = rec.starts[idx] + TIME_LIMIT * 1000;
+    const mode = q.slider_min < 0 ? 'text' : 'decimal';
+    const steps = qs.map((_, i) => `<span class="${i < idx ? 'done' : (i === idx ? 'now' : '')}"></span>`).join('');
+
+    app.innerHTML = `
+      <div class="topbar">
+        <button class="link" type="button" id="go-home">← Home</button>
+        <span class="grow eyebrow">Question ${idx + 1} of ${qs.length}</span>
+        <span class="pill">${running} pts</span>
+      </div>
+      <div class="steps" aria-hidden="true">${steps}</div>
+      <div class="timer" id="timer" role="timer" aria-label="Time left"><div class="bar"><span id="timer-bar"></span></div><span class="secs" id="timer-secs"></span></div>
+      <section class="glass">
+        ${topic() ? `<p class="eyebrow">${esc(topic())}</p>` : ''}
+        <h2>${esc(q.prompt)}</h2>
+        ${q.unit ? `<p class="muted">Answer in <strong>${esc(q.unit)}</strong></p>` : (q.display === 'year' ? '<p class="muted">Answer as a <strong>year</strong></p>' : '')}
+        <div class="scene">
+          <canvas id="sky" aria-hidden="true"></canvas>
+          <p class="tip" id="tip">DRAG NET · PULL HANDLES</p>
+        </div>
+        <div class="readout" aria-live="polite">
+          <div class="range" id="range"></div>
+          <div class="tag ok" id="tag"></div>
+        </div>
+        <div class="pad">
+          <div class="tile"><p class="cap">Move</p><div class="keys">
+            <button class="key" type="button" data-act="move" data-dir="-1" aria-label="Move net lower">◀</button>
+            <button class="key" type="button" data-act="move" data-dir="1" aria-label="Move net higher">▶</button>
+          </div></div>
+          <div class="tile"><p class="cap">Size</p><div class="keys">
+            <button class="key" type="button" data-act="size" data-dir="-1" aria-label="Make net tighter">−</button>
+            <button class="key" type="button" data-act="size" data-dir="1" aria-label="Make net wider">+</button>
+          </div></div>
+        </div>
+        <details class="typed">
+          <summary>Type exact numbers</summary>
+          <div class="typed-grid">
+            <div><label for="low-text">Net starts at</label><input id="low-text" type="text" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
+            <div><label for="high-text">Net ends at</label><input id="high-text" type="text" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
+          </div>
+          <p class="hint-line" id="type-hint"></p>
+        </details>
+        <div id="reveal"></div>
+      </section>
+      <div class="dock" id="dock"><button class="btn primary block" type="button" id="lock">Drop the net</button></div>`;
+
+    document.getElementById('go-home').addEventListener('click', () => { saveStore(); renderHome(); });
+    const canvas = document.getElementById('sky');
+    sky = makeSky(canvas, { q });
+
+    // dragging the net on the sky
+    let drag = null;
+    const pointX = (e) => e.clientX - canvas.getBoundingClientRect().left;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (play.locked) return;
+      const x = pointX(e), y = e.clientY - canvas.getBoundingClientRect().top;
+      const xl = skyX(sky, play.lo), xr = skyX(sky, play.hi), top = idleNetTop(sky);
+      const nearTop = Math.abs(y - top) < 46;
+      if (nearTop && Math.abs(x - xl) < 26 && Math.abs(x - xl) <= Math.abs(x - xr)) drag = { mode: 'lo' };
+      else if (nearTop && Math.abs(x - xr) < 26) drag = { mode: 'hi' };
+      else if (x > xl && x < xr) drag = { mode: 'move', off: skyFrac(sky, x) - (play.lo + play.hi) / 2 };
+      else { drag = { mode: 'move', off: 0 }; moveTo(skyFrac(sky, x)); }
+      canvas.setPointerCapture(e.pointerId);
+      document.getElementById('tip').style.opacity = '0';
+      e.preventDefault();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag || play.locked) return;
+      const f = skyFrac(sky, pointX(e));
+      if (drag.mode === 'lo') setEdges(Math.min(f, play.hi - MIN_NET), play.hi);
+      else if (drag.mode === 'hi') setEdges(play.lo, Math.max(f, play.lo + MIN_NET));
+      else moveTo(f - drag.off);
+    });
+    const endDrag = () => { drag = null; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+
+    app.querySelectorAll('.key[data-act]').forEach((b) => b.addEventListener('click', () => {
+      const dir = Number(b.dataset.dir);
+      if (b.dataset.act === 'move') moveTo((play.lo + play.hi) / 2 + dir * MOVE_STEP);
+      else resizeTo(play.hi - play.lo + dir * MOVE_STEP);
+    }));
+    for (const which of ['low', 'high']) {
+      const input = document.getElementById(which + '-text');
+      const commit = () => {
+        const hint = document.getElementById('type-hint');
+        const v = parseTyped(input.value);
+        if (isNaN(v)) { hint.textContent = 'Please type a number.'; refresh(); return; }
+        if (isLog(q) && v <= 0) { hint.textContent = 'This one needs a number above 0.'; refresh(); return; }
+        const kept = clamp(v, q.slider_min, q.slider_max);
+        hint.textContent = kept !== v ? `The sky reaches from ${withUnit(q, q.slider_min)} to ${withUnit(q, q.slider_max)}.` : '';
+        let lowV = play.low, highV = play.high;
+        if (which === 'low') { lowV = kept; if (lowV > highV) highV = lowV; } else { highV = kept; if (highV < lowV) lowV = highV; }
+        play.exact = { low: lowV, high: highV };
+        setEdges(valToFrac(q, lowV), valToFrac(q, highV), true);
+      };
+      input.addEventListener('change', commit);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); input.blur(); } });
+    }
+    document.getElementById('lock').addEventListener('click', () => lockNet(false));
+    setEdges(play.lo, play.hi);
+
+    stopTimer();
+    const tick = () => {
+      if (play.locked) { stopTimer(); return; }
+      const left = Math.max(0, play.deadline - Date.now());
+      const secs = Math.ceil(left / 1000);
+      const timer = document.getElementById('timer');
+      if (!timer) { stopTimer(); return; }
+      document.getElementById('timer-bar').style.transform = `scaleX(${left / (TIME_LIMIT * 1000)})`;
+      document.getElementById('timer-secs').textContent = `${secs}s`;
+      timer.classList.toggle('low', secs <= 5);
+      timer.setAttribute('aria-label', `${secs} seconds left`);
+      if (left <= 0) lockNet(true);
+    };
+    tick();
+    timerId = setInterval(tick, 200);
+    focusHeading();
+  }
+
+  function moveTo(center) {
+    const half = (play.hi - play.lo) / 2;
+    const c = clamp(center, half, 1 - half);
+    setEdges(c - half, c + half);
+  }
+
+  function resizeTo(size) {
+    size = clamp(size, MIN_NET, 1);
+    let c = (play.lo + play.hi) / 2;
+    c = clamp(c, size / 2, 1 - size / 2);
+    setEdges(c - size / 2, c + size / 2);
+  }
+
+  // keepExact: the player typed numbers, so keep them exactly rather than rounding from the sky position
+  function setEdges(lo, hi, keepExact) {
+    if (play.locked) return;
+    const q = play.qs[play.idx];
+    play.lo = clamp(lo, 0, 1);
+    play.hi = clamp(hi, play.lo, 1);
+    if (keepExact && play.exact) { play.low = play.exact.low; play.high = play.exact.high; }
+    else { play.exact = null; play.low = fracToVal(q, play.lo); play.high = fracToVal(q, play.hi); }
+    if (play.high < play.low) play.high = play.low;
+    if (sky) { sky.lo = play.lo; sky.hi = Math.max(play.hi, play.lo + 0.004); }
+    refresh();
+  }
+
+  function refresh() {
+    const q = play.qs[play.idx];
+    document.getElementById('low-text').value = fmt(q, play.low);
+    document.getElementById('high-text').value = fmt(q, play.high);
+    const s = scoreNet(q, play.low, play.high);
+    document.getElementById('range').textContent = `${withUnit(q, play.low)} – ${withUnit(q, play.high)}`;
+    const tag = document.getElementById('tag');
+    tag.className = 'tag ' + (s.tooWide ? 'warn' : 'ok');
+    if (s.tooWide) tag.textContent = 'Too wide · 0 pts';
+    else {
+      const tier = TIERS.find((t) => s.potential >= t.min) || TIERS[TIERS.length - 1];
+      tag.textContent = `+${s.potential} pts if caught · ${tier.name}`;
+    }
+  }
+
+  function lockNet(timeUp) {
+    if (play.locked) return;
+    const { qs, idx } = play;
+    const q = qs[idx];
+    const s = scoreNet(q, play.low, play.high);
+    play.locked = true;
+    stopTimer();
+    const a = { id: q.id, low: play.low, high: play.high, caught: s.caught, tooWide: s.tooWide, points: s.points, timeUp: !!timeUp };
+    const rec = dayRecord(today, true);
+    rec.answers[idx] = a;
+    rec.answers.length = idx + 1;
+    const last = idx + 1 >= qs.length;
+    if (last) { rec.done = true; rec.total = rec.answers.reduce((t, x) => t + x.points, 0); }
+    screen = 'reveal';
+    saveStore();
+
+    app.querySelectorAll('.key, .typed input').forEach((el) => { el.disabled = true; });
+    const lockBtn = document.getElementById('lock');
+    lockBtn.disabled = true;
+    lockBtn.textContent = timeUp ? "Time's up!" : 'Dropping…';
+    const timer = document.getElementById('timer');
+    if (timer) timer.style.visibility = 'hidden';
+
+    const tier = tierFor(a);
+    const showResult = () => {
+      if (!document.getElementById('dock')) return;
+      document.getElementById('dock').innerHTML = `<button class="btn primary block" type="button" id="next">${last ? "See today's catch" : 'Next question'}</button>`;
+      const reveal = document.getElementById('reveal');
+      reveal.innerHTML = `<div class="reveal-in glass" style="margin-bottom:0">
+        <div class="tier-card"><div class="art">${art(tier.art, tier.name)}</div>
+          <div><p class="eyebrow">Catch level</p><p class="tier-name">${tier.name}</p><p class="tier-pts">+${a.points} points</p></div></div>
+        <p>The answer is <strong>${esc(withUnit(q, q.answer))}</strong>.</p>
+      </div>`;
+      const next = document.getElementById('next');
+      next.addEventListener('click', () => {
+        if (last) { finishDay(); return; }
+        play.idx++;
+        renderQuestion();
+      });
+      next.focus({ preventScroll: true });
+      reveal.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' });
+    };
+    if (sky && sky.canvas.isConnected) {
+      document.getElementById('sky').scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+      startReveal(sky, q, s.caught && !s.tooWide, () => setTimeout(showResult, REDUCED ? 50 : 600));
+    } else {
+      showResult();
+    }
+  }
+
+  function finishDay() {
+    stopTimer();
+    const rec = dayRecord(today, true);
+    if (!rec.done) {
+      rec.done = true;
+      rec.total = rec.answers.reduce((t, x) => t + x.points, 0);
+    }
+    saveStore();
+    renderEnd(play ? play.startLevel : undefined);
+  }
+
+  // ---------- end screen ----------
+  function shareText() {
+    const qs = questionsToday();
+    const rec = dayRecord(today, false);
+    const grid = rec.answers.map((a) => tierFor(a).share).join('');
+    return `Updraft${topic() ? ' · ' + topic() : ''}\n${grid}\n${rec.total} / ${qs.length * 100}\n${pageUrl()}`;
+  }
+
+  function renderEnd(startLevel) {
+    screen = 'end';
+    stopTimer();
+    sky = null;
+    const qs = questionsToday();
+    const rec = dayRecord(today, false);
+    if (!rec) { renderHome(); return; }
+    const st = stats();
+
+    const rows = rec.answers.map((a, i) => {
+      const q = qs.find((x) => x.id === a.id) || qs[i];
+      if (!q) return '';
+      const tier = tierFor(a);
+      const src = q.source || {};
+      const url = safeUrl(src.url);
+      return `<li>
+        <div class="res-head"><span class="mini">${art(tier.art, tier.name)}</span><span>${i + 1}. ${tier.name}</span><span class="pts">${a.points} pts</span></div>
+        <p>${esc(q.prompt)}</p>
+        <p class="muted">Answer: <strong style="color:var(--fg)">${esc(withUnit(q, q.answer))}</strong></p>
+        ${src.name ? `<p class="source muted">Source: ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}</p>` : ''}
+      </li>`;
+    }).join('');
+
+    const max = qs.length * 100;
+    const flightNo = Math.max(1, Math.round((Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - Date.UTC(2026, 11, 13)) / 86400000) + 1);
+    const rating = DAY_RATINGS.find((r) => rec.total / max >= r.min);
+    const chartRows = DAY_RATINGS.map((r, i) => {
+      const lo = Math.ceil(r.min * max);
+      const hi = i ? Math.ceil(DAY_RATINGS[i - 1].min * max) - 1 : null;
+      const range = hi === null ? `${lo}+` : `${lo}–${hi}`;
+      return `<li class="${r === rating ? 'me' : ''}"><span class="dot"></span><b>${range}</b><span>${r.name}. ${r.line}</span></li>`;
+    }).reverse().join('');
+
+    // Flight log: one string per question, climbing higher for more points.
+    const FW = 320, FH = 150, ftop = 22, fground = FH - 22, fleft = 30;
+    const colX = (i) => fleft + 20 + i * ((FW - fleft - 40) / Math.max(1, qs.length - 1));
+    const ptY = (v) => fground - (v / 100) * (fground - ftop);
+    const grid = [0, 25, 50, 75, 100].map((v) => `<line x1="${fleft}" y1="${ptY(v).toFixed(1)}" x2="${FW}" y2="${ptY(v).toFixed(1)}" stroke="rgba(179,187,224,${v ? '.14' : '.4'})"${v ? ' stroke-dasharray="2 4"' : ''}/><text x="${fleft - 6}" y="${(ptY(v) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="rgba(179,187,224,.7)">${v}</text>`).join('');
+    const strings = rec.answers.map((a, i) => {
+      const x = colX(i).toFixed(1);
+      return (a.points ? `<line x1="${x}" y1="${fground}" x2="${x}" y2="${ptY(a.points).toFixed(1)}" stroke="url(#flogStr)" stroke-width="2"/>` : '') +
+        `<text x="${x}" y="${FH - 6}" text-anchor="middle" font-size="10" font-weight="800" fill="rgba(179,187,224,.8)">${i + 1}</text>`;
+    }).join('');
+    const icons = rec.answers.map((a, i) => {
+      const t = tierFor(a);
+      return `<span class="ic" style="left:${(colX(i) / FW * 100).toFixed(2)}%;top:${(ptY(a.points) / FH * 100).toFixed(2)}%">${art(t.art, t.name)}</span>`;
+    }).join('');
+
+    app.innerHTML = `
+      <div class="topbar"><button class="link" type="button" id="go-home">← Home</button><span class="grow eyebrow">${topic() ? esc(topic()) : ''}</span></div>
+      <section class="glass">
+        <div class="done-line"><p class="eyebrow">Today's catch</p><p class="eyebrow">Flight #${flightNo} complete</p></div>
+        <p class="big-total">${rec.total}<small>/ ${max} points</small></p>
+        <h2 class="tier-name" style="font-size:1.5rem;margin:.2rem 0 0">${rating.name}</h2>
+        <div class="crowd" id="crowd" hidden aria-live="polite"></div>
+
+        <div class="sub-head"><p class="eyebrow">Flight log</p><span>Higher = more points</span></div>
+        <div class="flog" role="img" aria-label="${rec.answers.map((a, i) => `Question ${i + 1}: ${tierFor(a).name}, ${a.points} points`).join('. ')}">
+          <svg viewBox="0 0 ${FW} ${FH}" aria-hidden="true">
+            <defs><linearGradient id="flogStr" gradientUnits="userSpaceOnUse" x1="0" y1="${fground}" x2="0" y2="${ftop}"><stop offset="0" stop-color="#3be4ff" stop-opacity=".25"/><stop offset="1" stop-color="#ff5ad9"/></linearGradient></defs>
+            ${grid}${strings}
+          </svg>
+          ${icons}
+        </div>
+
+        <div class="sub-head"><p class="eyebrow">Sky chart</p><span>Your total</span></div>
+        <ul class="chart-rows">${chartRows}</ul>
+
+        <div class="share-row">
+          <button class="btn primary" type="button" id="copy">Copy result</button>
+          <button class="btn" type="button" id="share">Share…</button>
+        </div>
+        <p class="muted" id="share-msg" aria-live="polite"></p>
+        <div id="share-fallback" hidden>
+          <label for="share-box">Press and hold to copy:</label>
+          <textarea id="share-box" readonly></textarea>
+        </div>
+        <p class="muted" style="font-size:.85rem">Sharing shows only your catch levels and points, never the answers.</p>
+      </section>
+      ${characterHtml(startLevel)}
+      <section class="glass">
+        <h2>Your five</h2>
+        <ol class="results">${rows}</ol>
+      </section>
+      <section class="glass logbook">
+        <p class="eyebrow" style="margin:0">Logbook</p>
+        <p style="margin:.2rem 0">Streak <b>${st.current}</b> · Longest <b>${st.best}</b> · Played <b>${st.played}</b> · Average <b>${st.avg}</b> · Best <b>${st.top}</b></p>
+        <p style="margin:0">Next flight in <b id="next-flight">--:--:--</b></p>
+      </section>
+      <button class="btn block" type="button" id="home2">Back to start</button>`;
+
+    document.getElementById('go-home').addEventListener('click', renderHome);
+    document.getElementById('home2').addEventListener('click', renderHome);
+    document.getElementById('share').addEventListener('click', onShare);
+    document.getElementById('copy').addEventListener('click', () => copyText(shareText(), document.getElementById('share-msg')));
+    startCountdown();
+    focusHeading();
+    loadCrowd(rec, qs.length * 100);
+  }
+
+  // Counts down to local midnight, when the next set of questions arrives.
+  let countdownTimer = null;
+  function startCountdown() {
+    clearInterval(countdownTimer);
+    const tick = () => {
+      const el = document.getElementById('next-flight');
+      if (!el) { clearInterval(countdownTimer); return; }
+      const now = new Date();
+      const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const sec = Math.max(0, Math.floor((next - now) / 1000));
+      const pad = (n) => String(n).padStart(2, '0');
+      el.textContent = `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec / 60) % 60)}:${pad(sec % 60)}`;
+    };
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  // ---------- compare with other players (Firestore REST, no extra library) ----------
+  const crowdOn = () => FIREBASE.projectId && FIREBASE.apiKey;
+  const fsBase = () => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE.projectId)}/databases/(default)/documents`;
+
+  function playerId() {
+    let id = null;
+    try { id = window.localStorage.getItem(PLAYER_KEY); } catch (e) { /* storage blocked */ }
+    if (!id || !/^[a-z0-9]{12,40}$/.test(id)) {
+      const b = new Uint8Array(12);
+      crypto.getRandomValues(b);
+      id = Array.from(b, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 20);
+      try { window.localStorage.setItem(PLAYER_KEY, id); } catch (e) { /* play on without it */ }
+    }
+    return id;
+  }
+
+  // One score per player per day. The database refuses a second one, which counts as already sent.
+  async function sendScore(rec) {
+    if (rec.sent) return;
+    const name = `projects/${FIREBASE.projectId}/databases/(default)/documents/scores/${today}_${playerId()}`;
+    const body = { writes: [{
+      update: { name, fields: { day: { stringValue: today }, total: { integerValue: String(rec.total) } } },
+      updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }],
+      currentDocument: { exists: false }
+    }] };
+    const r = await fetch(`${fsBase()}:commit?key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (r.ok || r.status === 409 || r.status === 400) { rec.sent = true; saveStore(); }
+  }
+
+  async function fetchTotals() {
+    const body = { structuredQuery: {
+      from: [{ collectionId: 'scores' }],
+      select: { fields: [{ fieldPath: 'total' }] },
+      where: { fieldFilter: { field: { fieldPath: 'day' }, op: 'EQUAL', value: { stringValue: today } } },
+      limit: 20000
+    } };
+    const r = await fetch(`${fsBase()}:runQuery?key=${encodeURIComponent(FIREBASE.apiKey)}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error('query');
+    const rows = await r.json();
+    return rows.filter((x) => x.document).map((x) => Number(x.document.fields.total.integerValue)).filter((n) => isFinite(n));
+  }
+
+  async function loadCrowd(rec, max) {
+    const box = document.getElementById('crowd');
+    if (!box || !crowdOn() || !rec.done) return;
+    try {
+      // A preview day is only looked at, never saved.
+      if (!preview) { try { await sendScore(rec); } catch (e) { /* still show the others */ } }
+      const totals = await fetchTotals();
+      if (preview || !totals.length) totals.push(rec.total);
+      if (!document.body.contains(box)) return;
+      const below = totals.filter((t) => t < rec.total).length;
+      const same = totals.filter((t) => t === rec.total).length;
+      const pct = Math.round(100 * (below + Math.max(0, same - 1) / 2) / Math.max(1, totals.length - 1 || 1));
+      // Smooth curve of everyone's totals. It stays readable however many people play.
+      const n = totals.length;
+      const W = 320, H = 120, top = 26, base = H - 4;
+      const mean = totals.reduce((a, b) => a + b, 0) / n;
+      const sd = Math.sqrt(totals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
+      const bw = Math.max(max / 25, 1.06 * (sd || max / 8) * Math.pow(n, -0.2));
+      const STEPS = 80;
+      const dens = [];
+      for (let i = 0; i <= STEPS; i++) {
+        const x = (i / STEPS) * max;
+        let d = 0;
+        for (const t of totals) { const z = (x - t) / bw; d += Math.exp(-0.5 * z * z); }
+        dens.push(d);
+      }
+      const peak = Math.max(...dens, 1e-9);
+      const px = (v) => (v / max) * W;
+      const py = (d) => base - (d / peak) * (base - top);
+      const pts = dens.map((d, i) => [px((i / STEPS) * max), py(d)]);
+      const line = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+      const area = `${line} L${W} ${base} L0 ${base} Z`;
+      const mx = px(Math.min(max, Math.max(0, rec.total)));
+      const mi = Math.round((Math.min(max, rec.total) / max) * STEPS);
+      const my = pts[mi][1];
+      const ticks = [];
+      for (let v = 0; v <= max; v += 100) {
+        const x = px(v);
+        ticks.push(`<line x1="${x.toFixed(1)}" y1="${base}" x2="${x.toFixed(1)}" y2="${base + 3}" stroke="rgba(179,187,224,.5)"/>`);
+      }
+      const labelX = Math.min(W - 16, Math.max(16, mx));
+      const graph = `
+        <svg viewBox="0 0 ${W} ${H + 4}" role="img" aria-label="Spread of points from ${n} players today, with your total of ${rec.total} marked">
+          <defs>
+            <linearGradient id="crowdFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3be4ff" stop-opacity=".55"/><stop offset="1" stop-color="#3be4ff" stop-opacity=".04"/></linearGradient>
+            <linearGradient id="crowdLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3be4ff"/><stop offset="1" stop-color="#ff5ad9"/></linearGradient>
+            <clipPath id="crowdBeat"><rect x="0" y="0" width="${mx.toFixed(1)}" height="${H}"/></clipPath>
+          </defs>
+          <line x1="0" y1="${base}" x2="${W}" y2="${base}" stroke="rgba(179,187,224,.35)"/>
+          ${ticks.join('')}
+          <path d="${area}" fill="rgba(179,187,224,.10)"/>
+          <path d="${area}" fill="url(#crowdFill)" clip-path="url(#crowdBeat)"/>
+          <path d="${line}" fill="none" stroke="url(#crowdLine)" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="${mx.toFixed(1)}" y1="${my.toFixed(1)}" x2="${mx.toFixed(1)}" y2="${base}" stroke="#ffd65c" stroke-width="2" stroke-dasharray="3 3"/>
+          <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5.5" fill="#ffd65c" stroke="#1d1947" stroke-width="2"/>
+          <text x="${labelX.toFixed(1)}" y="${Math.max(10, my - 10).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#ffd65c">YOU</text>
+        </svg>
+        <div class="axis"><span>0 points</span><span>${max} points</span></div>`;
+      box.innerHTML = `
+        ${graph}
+        <p class="crowd-line">${n > 1 ? `Better than <b>${pct}%</b> of today's ${NUM.format(n)} players` : `You're the first player today`}</p>`;
+      box.hidden = false;
+    } catch (e) {
+      /* no connection or not set up yet: leave the section hidden */
+    }
+  }
+
+  // Share and copy must start straight from the tap, so nothing here waits before calling them.
+  function onShare() {
+    const text = shareText();
+    const msg = document.getElementById('share-msg');
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.share) {
+      navigator.share({ text }).then(
+        () => { msg.textContent = 'Shared!'; },
+        (err) => { if (!err || err.name !== 'AbortError') showFallback(text); }
+      );
+      return;
+    }
+    copyText(text, msg);
+  }
+
+  function copyText(text, msg) {
+    const done = () => { msg.textContent = 'Copied! Paste it anywhere to share.'; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, () => { if (legacyCopy(text)) done(); else showFallback(text); });
+      return;
+    }
+    if (legacyCopy(text)) done(); else showFallback(text);
+  }
+
+  function legacyCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function showFallback(text) {
+    const box = document.getElementById('share-box');
+    const wrap = document.getElementById('share-fallback');
+    if (!box || !wrap) return;
+    box.value = text;
+    wrap.hidden = false;
+    box.focus();
+    box.select();
+  }
+
+  // ---------- start-up ----------
+  function renderError(message) {
+    app.innerHTML = `<p class="logo">Updraft</p><section class="glass"><h2>We couldn't load today's questions</h2>
+      <p>${esc(message)}</p><button class="btn primary block" type="button" id="retry">Try again</button></section>`;
+    document.getElementById('retry').addEventListener('click', boot);
+  }
+
+  function boot() {
+    fetch(QUESTIONS_URL, { cache: 'no-cache' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((data) => {
+        if (!data || !Array.isArray(data.questions)) throw new Error('bad file');
+        bank = data;
+        renderHome();
+      })
+      .catch((e) => {
+        if (window.console) console.error(e);
+        renderError(location.protocol === 'file:'
+          ? 'Browsers will not load the questions file from a page opened straight from your disk. Use the local test command in the README, or the GitHub Pages link.'
+          : 'Please check your internet connection and try again.');
+      });
+  }
+
+  // A new day starts at local midnight: refresh when the player comes back, unless they are mid-question.
+  function checkNewDay() {
+    if (preview || screen === 'play' || screen === 'reveal') return;
+    if (dateKey(new Date()) !== today) location.reload();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveStore();
+    else checkNewDay();
+  });
+  window.addEventListener('pagehide', saveStore);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) checkNewDay(); });
+  setInterval(checkNewDay, 60000);
+
+  boot();
+})();
+</script>
+</body>
+</html>
