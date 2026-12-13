@@ -1401,7 +1401,7 @@ svg { display: block; overflow: visible; }
   }
 
   // ---------- compare with other players (Firestore REST, no extra library) ----------
-  const crowdOn = () => !preview && FIREBASE.projectId && FIREBASE.apiKey;
+  const crowdOn = () => FIREBASE.projectId && FIREBASE.apiKey;
   const fsBase = () => `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE.projectId)}/databases/(default)/documents`;
 
   function playerId() {
@@ -1450,15 +1450,17 @@ svg { display: block; overflow: visible; }
     const box = document.getElementById('crowd');
     if (!box || !crowdOn() || !rec.done) return;
     try {
-      try { await sendScore(rec); } catch (e) { /* still show the others */ }
+      // A preview day is only looked at, never saved.
+      if (!preview) { try { await sendScore(rec); } catch (e) { /* still show the others */ } }
       const totals = await fetchTotals();
-      if (!totals.length || !document.body.contains(box)) return;
+      if (preview || !totals.length) totals.push(rec.total);
+      if (!document.body.contains(box)) return;
       const below = totals.filter((t) => t < rec.total).length;
       const same = totals.filter((t) => t === rec.total).length;
       const pct = Math.round(100 * (below + Math.max(0, same - 1) / 2) / Math.max(1, totals.length - 1 || 1));
       // Smooth curve of everyone's totals. It stays readable however many people play.
       const n = totals.length;
-      const W = 320, H = 120, top = 14, base = H - 4;
+      const W = 320, H = 120, top = 26, base = H - 4;
       const mean = totals.reduce((a, b) => a + b, 0) / n;
       const sd = Math.sqrt(totals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
       const bw = Math.max(max / 25, 1.06 * (sd || max / 8) * Math.pow(n, -0.2));
@@ -1485,7 +1487,7 @@ svg { display: block; overflow: visible; }
         ticks.push(`<line x1="${x.toFixed(1)}" y1="${base}" x2="${x.toFixed(1)}" y2="${base + 3}" stroke="rgba(179,187,224,.5)"/>`);
       }
       const labelX = Math.min(W - 16, Math.max(16, mx));
-      const graph = n > 1 ? `
+      const graph = `
         <svg viewBox="0 0 ${W} ${H + 4}" role="img" aria-label="Spread of points from ${n} players today, with your total of ${rec.total} marked">
           <defs>
             <linearGradient id="crowdFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3be4ff" stop-opacity=".55"/><stop offset="1" stop-color="#3be4ff" stop-opacity=".04"/></linearGradient>
@@ -1501,7 +1503,7 @@ svg { display: block; overflow: visible; }
           <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="5.5" fill="#ffd65c" stroke="#1d1947" stroke-width="2"/>
           <text x="${labelX.toFixed(1)}" y="${Math.max(10, my - 10).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#ffd65c">YOU</text>
         </svg>
-        <div class="axis"><span>0 points</span><span>${max} points</span></div>` : '';
+        <div class="axis"><span>0 points</span><span>${max} points</span></div>`;
       box.innerHTML = `
         <p class="eyebrow">You and everyone else</p>
         <div class="crowd-head">${n > 1 ? `<span class="crowd-pct">${pct}%</span><span>of players caught fewer points today</span>` : `<span>You're the first player today. Check back later to see how you compare.</span>`}</div>
