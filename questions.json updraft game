@@ -1,0 +1,214 @@
+{
+  "_about": "Updraft question bank. Every question below is SAMPLE data marked UNVERIFIED. Check each answer against its source before launch, then change status to VERIFIED.",
+  "_fields": {
+    "id": "Unique id, e.g. 2026-12-13-1",
+    "date": "Local date the question is played, YYYY-MM-DD. Five questions per date, played in the order listed. Every day must have questions.",
+    "prompt": "Question text",
+    "answer": "The true number",
+    "unit": "Shown next to numbers; empty for years",
+    "scoring": "log (counts, sizes, distances; answer above 0) or linear (years, temperatures, percentages)",
+    "typical_spread": "Linear only: the net width that earns 50 points. Twice this width scores 0.",
+    "slider_min": "Lowest value the slider reaches. Do not centre the range on the answer.",
+    "slider_max": "Highest value the slider reaches",
+    "decimals": "Decimal places the slider and nudge buttons round to (typed values are kept as typed)",
+    "step": "Optional, linear only: how far one tap of a nudge button moves",
+    "display": "Optional: year shows the number without a thousands comma",
+    "fun_fact": "One line shown after the answer",
+    "source": "Publication or site name plus URL",
+    "note": "Optional: how the answer was worked out from the source",
+    "status": "UNVERIFIED until you have checked it"
+  },
+  "topics": {
+    "2026-12-13": "Space",
+    "2026-12-14": "Space"
+  },
+  "questions": [
+    {
+      "id": "2026-12-13-1",
+      "date": "2026-12-13",
+      "prompt": "How many planets are in our Solar System?",
+      "answer": 8,
+      "unit": "planets",
+      "scoring": "log",
+      "slider_min": 1,
+      "slider_max": 100,
+      "decimals": 0,
+      "fun_fact": "Pluto was called a planet until 2006, when astronomers renamed it a dwarf planet.",
+      "source": {
+        "name": "NASA Science, Planets",
+        "url": "https://science.nasa.gov/solar-system/planets/"
+      },
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-13-2",
+      "date": "2026-12-13",
+      "prompt": "In what year did people first walk on the Moon?",
+      "answer": 1969,
+      "unit": "",
+      "scoring": "linear",
+      "typical_spread": 30,
+      "slider_min": 1850,
+      "slider_max": 2025,
+      "decimals": 0,
+      "step": 1,
+      "display": "year",
+      "fun_fact": "Neil Armstrong and Buzz Aldrin walked on the Moon while Michael Collins circled above in the command module.",
+      "source": {
+        "name": "NASA, Apollo 11",
+        "url": "https://www.nasa.gov/mission/apollo-11/"
+      },
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-13-3",
+      "date": "2026-12-13",
+      "prompt": "On average, how far is the Moon from Earth?",
+      "answer": 384400,
+      "unit": "km",
+      "scoring": "log",
+      "slider_min": 1000,
+      "slider_max": 10000000,
+      "decimals": 0,
+      "fun_fact": "The Moon is very slowly drifting away from Earth, a few centimetres each year.",
+      "source": {
+        "name": "NASA NSSDCA, Moon Fact Sheet",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
+      },
+      "note": "Fact sheet semimajor axis.",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-13-4",
+      "date": "2026-12-13",
+      "prompt": "What is the average temperature at the surface of Venus?",
+      "answer": 464,
+      "unit": "°C",
+      "scoring": "linear",
+      "typical_spread": 200,
+      "slider_min": -100,
+      "slider_max": 1000,
+      "decimals": 0,
+      "step": 5,
+      "fun_fact": "Venus is hotter than Mercury, even though Mercury is closer to the Sun, because Venus's thick air traps the heat.",
+      "source": {
+        "name": "NASA NSSDCA, Venus Fact Sheet",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html"
+      },
+      "note": "Fact sheet gives mean surface temperature; confirm the Celsius value.",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-13-5",
+      "date": "2026-12-13",
+      "prompt": "On the Moon, your weight is what percentage of your weight on Earth?",
+      "answer": 16.5,
+      "unit": "%",
+      "scoring": "linear",
+      "typical_spread": 15,
+      "slider_min": 0,
+      "slider_max": 100,
+      "decimals": 1,
+      "step": 1,
+      "fun_fact": "That weaker pull is why astronauts on the Moon bounced along instead of walking normally.",
+      "source": {
+        "name": "NASA NSSDCA, Moon Fact Sheet",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
+      },
+      "note": "Derived: Moon surface gravity divided by Earth surface gravity, both from the NSSDCA fact sheets.",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-14-1",
+      "date": "2026-12-14",
+      "prompt": "About how many days does Earth take to travel once around the Sun?",
+      "answer": 365.25,
+      "unit": "days",
+      "scoring": "log",
+      "slider_min": 1,
+      "slider_max": 10000,
+      "decimals": 0,
+      "fun_fact": "That extra quarter of a day is why we add a leap day to the calendar almost every four years.",
+      "source": {
+        "name": "NASA NSSDCA, Earth Fact Sheet",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+      },
+      "note": "Fact sheet lists orbital period in days; 365.25 is the rounded figure. Check which period (sidereal or tropical) you want to quote.",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-14-2",
+      "date": "2026-12-14",
+      "prompt": "About how many Earths, lined up side by side, would stretch across the Sun?",
+      "answer": 109,
+      "unit": "Earths",
+      "scoring": "log",
+      "slider_min": 1,
+      "slider_max": 100000,
+      "decimals": 0,
+      "fun_fact": "The Sun is a star, and it is the closest star to Earth.",
+      "source": {
+        "name": "NASA NSSDCA, Sun Fact Sheet",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html"
+      },
+      "note": "Sun-to-Earth diameter ratio as listed on the fact sheet, rounded to a whole number.",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-14-3",
+      "date": "2026-12-14",
+      "prompt": "How many moons does Mars have?",
+      "answer": 2,
+      "unit": "moons",
+      "scoring": "log",
+      "slider_min": 1,
+      "slider_max": 100,
+      "decimals": 0,
+      "fun_fact": "Mars's two moons are called Phobos and Deimos.",
+      "source": {
+        "name": "NASA Science, Mars Moons",
+        "url": "https://science.nasa.gov/mars/moons/"
+      },
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-14-4",
+      "date": "2026-12-14",
+      "prompt": "In what year was Sputnik 1, the first artificial satellite, launched?",
+      "answer": 1957,
+      "unit": "",
+      "scoring": "linear",
+      "typical_spread": 20,
+      "slider_min": 1900,
+      "slider_max": 2025,
+      "decimals": 0,
+      "step": 1,
+      "display": "year",
+      "fun_fact": "Sputnik 1 was a shiny metal ball about the size of a beach ball, with four long antennas.",
+      "source": {
+        "name": "NASA History, Sputnik and the Origins of the Space Age",
+        "url": "https://www.nasa.gov/history/sputnik/"
+      },
+      "note": "Check the URL; NASA has moved its history pages.",
+      "status": "UNVERIFIED"
+    },
+    {
+      "id": "2026-12-14-5",
+      "date": "2026-12-14",
+      "prompt": "How many minutes does sunlight take to travel from the Sun to Earth?",
+      "answer": 8.3,
+      "unit": "minutes",
+      "scoring": "log",
+      "slider_min": 0.1,
+      "slider_max": 10000,
+      "decimals": 1,
+      "fun_fact": "When you see the Sun, you are seeing light that left it several minutes earlier.",
+      "source": {
+        "name": "NASA NSSDCA, Earth Fact Sheet",
+        "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+      },
+      "note": "Derived: the fact sheet's mean Sun distance divided by the speed of light. Confirm or replace with a source that states the travel time directly.",
+      "status": "UNVERIFIED"
+    }
+  ]
+}

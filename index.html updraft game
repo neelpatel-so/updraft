@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Updraft: cast your net</title>
+<meta name="description" content="A daily number trivia game. Cast your net from the sky and catch the answer.">
+<meta name="theme-color" content="#9fd3ff">
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #fbfaf7; --fg: #161616; --muted: #4d4d4d; --card: #ffffff; --line: #bdb7aa;
+  --accent: #1d5fa8; --accent-fg: #ffffff; --net: rgba(22,50,79,.55); --focus: #ffbf47;
+  --sky-top: #9fd3ff; --sky-bottom: #e9f6ff; --cloud: #ffffff; --plane: #ffffff; --plane-line: #16324f; --rope: #16324f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --fg: #f3f3f3; --muted: #c2c2c2; --card: #1f2226; --line: #555b64;
+    --accent: #8dbbff; --accent-fg: #0b1a2e; --net: rgba(220,235,255,.6); --focus: #ffbf47;
+    --sky-top: #0d1a33; --sky-bottom: #233a63; --cloud: #4a5d80; --plane: #dfe9f7; --plane-line: #0b1a2e; --rope: #e6eefa;
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 112.5%; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; color: var(--fg); line-height: 1.45; min-height: 100vh;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 55%, var(--bg) 100%) fixed;
+  background-color: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+main { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 4rem; }
+h1 { font-size: 2.2rem; margin: .4rem 0 0; letter-spacing: .02em; }
+h2 { font-size: 1.45rem; margin: .2rem 0 .6rem; line-height: 1.3; }
+h3 { font-size: 1.15rem; margin: 0 0 .3rem; }
+p { margin: .4rem 0; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.tagline { font-size: 1.15rem; margin-top: .2rem; }
+.card {
+  background: var(--card); border: 2px solid var(--line); border-radius: 1rem;
+  padding: 1rem; margin: 1rem 0;
+}
+.banner { border: 2px dashed var(--fg); border-radius: .8rem; padding: .6rem .8rem; margin: .8rem 0; }
+button {
+  font: inherit; font-size: 1.05rem; min-height: 3rem; min-width: 3rem;
+  border-radius: .8rem; border: 2px solid var(--fg); background: var(--card); color: var(--fg);
+  padding: .6rem 1rem; cursor: pointer; touch-action: manipulation;
+}
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 700; }
+button.big { width: 100%; font-size: 1.2rem; min-height: 3.6rem; margin-top: .8rem; }
+button.link { border: none; background: none; color: var(--accent); text-decoration: underline; padding: .4rem; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible, textarea:focus-visible {
+  outline: 4px solid var(--focus); outline-offset: 2px;
+}
+.topbar { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; font-weight: 600; }
+.topbar > * { flex: 1 1 auto; text-align: center; }
+.topbar > :first-child { flex: none; text-align: left; }
+.topbar > :last-child { text-align: right; }
+.edge { margin-top: 1rem; }
+.edge label { display: block; font-weight: 700; font-size: 1.1rem; margin-bottom: .3rem; }
+.row { display: flex; gap: .5rem; align-items: stretch; }
+.row button.nudge { font-size: 1.6rem; font-weight: 700; width: 3.4rem; padding: 0; flex: none; }
+input[type=text] {
+  flex: 1; min-width: 0; font: inherit; font-size: 1.4rem; font-weight: 600; text-align: center;
+  min-height: 3rem; padding: .3rem .5rem; border: 2px solid var(--fg); border-radius: .7rem;
+  background: var(--card); color: var(--fg);
+}
+input[type=range] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 3.2rem;
+  background: transparent; margin: .2rem 0 0; touch-action: pan-y;
+}
+input[type=range]::-webkit-slider-runnable-track { height: .55rem; background: var(--line); border-radius: .3rem; }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 2.3rem; height: 2.3rem; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--fg);
+  margin-top: -.875rem;
+}
+input[type=range]::-moz-range-track { height: .55rem; background: var(--line); border-radius: .3rem; }
+input[type=range]::-moz-range-thumb {
+  width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--accent);
+  border: 3px solid var(--card); box-shadow: 0 0 0 2px var(--fg);
+}
+input:disabled, button.nudge:disabled { opacity: .45; }
+.hint { min-height: 1.4em; font-size: .95rem; color: var(--muted); }
+.sky {
+  position: relative; height: 13rem; margin: 1.2rem 0 .6rem; border-radius: .9rem; overflow: hidden;
+  border: 2px solid var(--line); background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+}
+.cloud { position: absolute; background: var(--cloud); border-radius: 2rem; opacity: .9; height: 1.4rem; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: var(--cloud); border-radius: 50%; }
+.cloud::before { width: 1.6rem; height: 1.6rem; left: .5rem; top: -.8rem; }
+.cloud::after { width: 1.2rem; height: 1.2rem; left: 1.7rem; top: -.5rem; }
+.cloud.c1 { width: 4rem; left: 6%; top: 18%; }
+.cloud.c2 { width: 3.2rem; right: 8%; top: 10%; }
+.cloud.c3 { width: 3.6rem; left: 58%; top: 82%; }
+.rig { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rig line { stroke: var(--rope); stroke-width: 2; stroke-dasharray: 4 3; }
+.plane { position: absolute; top: 4%; transform: translateX(-50%); width: 4.4rem; transition: left .15s ease-out; }
+.plane svg { display: block; width: 100%; height: auto; }
+.net {
+  position: absolute; top: 60%; height: 16%; min-width: 6px; border: 3px solid var(--rope); border-top-width: 4px;
+  border-radius: 0 0 1rem 1rem;
+  background:
+    repeating-linear-gradient(45deg, var(--net) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, var(--net) 0 2px, transparent 2px 9px);
+}
+.critter { position: absolute; top: 68%; transform: translate(-50%, -50%); font-size: 2.1rem; line-height: 1; }
+.sky .ends { position: absolute; left: .4rem; right: .4rem; bottom: .2rem; display: flex; font-size: .8rem; font-weight: 700; }
+.sky .ends > :last-child { margin-left: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .plane svg { animation: bob 3s ease-in-out infinite; }
+  .critter.fly { animation: flyin .9s ease-out; }
+}
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+@keyframes flyin { from { transform: translate(calc(-50% - 14rem), calc(-50% - 3rem)); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
+.summary { font-size: 1.1rem; font-weight: 600; min-height: 3em; }
+.result { font-size: 1.4rem; font-weight: 800; margin: .6rem 0 .2rem; }
+.result .icon { font-size: 1.8rem; margin-right: .3rem; }
+.fact { border-left: 4px solid var(--fg); padding-left: .7rem; margin-top: .7rem; }
+.total { font-size: 2.6rem; font-weight: 800; margin: .2rem 0; }
+ol.results { list-style: none; padding: 0; margin: 0; }
+ol.results li { border-top: 2px solid var(--line); padding: .9rem 0; }
+ol.results li:first-child { border-top: none; }
+.res-head { display: flex; gap: .5rem; font-weight: 800; font-size: 1.1rem; }
+.res-head > :last-child { margin-left: auto; white-space: nowrap; }
+.source { font-size: .9rem; }
+.share-grid { font-size: 2rem; letter-spacing: .2rem; margin: .4rem 0; }
+.stats { display: flex; gap: .6rem; flex-wrap: wrap; margin: .6rem 0; }
+.stats div { flex: 1 1 6rem; border: 2px solid var(--line); border-radius: .7rem; padding: .5rem; text-align: center; }
+.stats strong { display: block; font-size: 1.6rem; }
+textarea { width: 100%; font: inherit; font-size: 1rem; min-height: 7rem; border: 2px solid var(--fg); border-radius: .6rem; padding: .5rem; background: var(--card); color: var(--fg); }
+details summary { cursor: pointer; font-weight: 700; min-height: 2.6rem; display: flex; align-items: center; }
+.btnrow { display: flex; gap: .6rem; flex-wrap: wrap; }
+.btnrow button { flex: 1 1 12rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.character .char-row { display: flex; gap: .8rem; align-items: center; }
+.character .char-icon { font-size: 3.4rem; line-height: 1; }
+.progress { height: 1rem; border: 2px solid var(--fg); border-radius: .5rem; overflow: hidden; margin: .6rem 0 .2rem; }
+.progress span { display: block; height: 100%; background: repeating-linear-gradient(45deg, var(--accent) 0 8px, transparent 8px 14px); }
+@media (prefers-reduced-motion: no-preference) { .reveal-in { animation: pop .35s ease-out; } }
+@keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <h1>Updraft</h1>
+  <p class="tagline">Loading today's questions…</p>
+  <noscript><p>Updraft needs JavaScript turned on to play.</p></noscript>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- settings ----------
+  const STORE_KEY = 'updraft.v2';
+  const QUESTIONS_URL = 'questions.json';
+  const MAX_LOG_RATIO = 100; // a magnitude net wider than 100 times holds nothing
+  const MAX_SPREADS = 2;     // a linear net wider than 2 typical spreads holds nothing
+  const MIN_POINTS = 10;     // smallest score for any catch
+  const STEPS = 1000;        // slider resolution
+
+  // Characters the player grows into, by total time spent playing (in hours).
+  const LEVELS = [
+    { hours: 0,    icon: '🪶', name: 'Floating Feather',  line: 'Every great flyer starts somewhere!' },
+    { hours: 0.25, icon: '🎈', name: 'Balloon Rider',     line: 'Up, up and away!' },
+    { hours: 1,    icon: '🪁', name: 'Kite Flyer',        line: 'You know which way the wind blows.' },
+    { hours: 3,    icon: '🪂', name: 'Parachute Pilot',   line: 'Gentle landings, every time.' },
+    { hours: 6,    icon: '🛩️', name: 'Little Plane Pilot', line: 'Wings of your own at last.' },
+    { hours: 12,   icon: '🚁', name: 'Helicopter Hero',   line: 'You can hover right over the answer.' },
+    { hours: 24,   icon: '✈️', name: 'Jet Captain',       line: 'High, fast and sharp-eyed.' },
+    { hours: 50,   icon: '🚀', name: 'Star Rocket',       line: 'The whole sky knows your name.' }
+  ];
+
+  const app = document.getElementById('app');
+  const NUM = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+
+  // ---------- dates, always in the player's local time ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const keyToDate = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const shiftKey = (k, n) => { const d = keyToDate(k); d.setDate(d.getDate() + n); return dateKey(d); };
+  const prettyDate = (k) => keyToDate(k).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  // ?date=YYYY-MM-DD plays another day as a preview and saves nothing
+  const params = new URLSearchParams(location.search);
+  const previewDate = KEY_RE.test(params.get('date') || '') ? params.get('date') : null;
+  const preview = !!previewDate;
+  const today = previewDate || dateKey(new Date());
+
+  // ---------- saved progress ----------
+  // Safari may clear site storage after about a week without a visit.
+  // Anything missing or damaged is treated as a fresh start.
+  const freshStore = () => ({ version: 2, playSeconds: 0, days: {} });
+
+  function loadStore() {
+    if (preview) return freshStore();
+    let raw = null;
+    try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { return freshStore(); }
+    if (!raw) return freshStore();
+    try {
+      const s = JSON.parse(raw);
+      if (!s || s.version !== 2 || typeof s.days !== 'object' || s.days === null) return freshStore();
+      if (typeof s.playSeconds !== 'number' || !isFinite(s.playSeconds) || s.playSeconds < 0) s.playSeconds = 0;
+      for (const k of Object.keys(s.days)) {
+        const r = s.days[k];
+        if (!KEY_RE.test(k) || !r || !Array.isArray(r.answers)) delete s.days[k];
+      }
+      return s;
+    } catch (e) {
+      return freshStore();
+    }
+  }
+
+  let store = loadStore();
+
+  function saveStore() {
+    if (preview) return;
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+    catch (e) { /* storage blocked or full: play continues from memory */ }
+  }
+
+  function dayRecord(key, create) {
+    if (!store.days[key] && create) store.days[key] = { answers: [], done: false, total: 0 };
+    return store.days[key] || null;
+  }
+
+  function stats() {
+    const days = store.days;
+    const isDone = (k) => !!(days[k] && days[k].done);
+    let k = isDone(today) ? today : shiftKey(today, -1);
+    let current = 0;
+    while (isDone(k)) { current++; k = shiftKey(k, -1); }
+    const doneKeys = Object.keys(days).filter(isDone).sort();
+    let best = 0, run = 0, prev = null;
+    for (const d of doneKeys) {
+      run = (prev && shiftKey(prev, 1) === d) ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = d;
+    }
+    return { current, best, played: doneKeys.length };
+  }
+
+  // ---------- time played and character level ----------
+  // Counts seconds only while a question is on screen and the page is visible.
+  let screen = 'home';
+  let unsavedSeconds = 0;
+  setInterval(() => {
+    if (screen !== 'play' || document.visibilityState !== 'visible') return;
+    store.playSeconds += 1;
+    unsavedSeconds += 1;
+    if (unsavedSeconds >= 15) { unsavedSeconds = 0; saveStore(); }
+  }, 1000);
+
+  function levelIndex(seconds) {
+    const h = seconds / 3600;
+    let i = 0;
+    while (i + 1 < LEVELS.length && h >= LEVELS[i + 1].hours) i++;
+    return i;
+  }
+
+  function timeText(seconds) {
+    const m = Math.floor(seconds / 60);
+    if (m < 60) return `${m} ${m === 1 ? 'minute' : 'minutes'}`;
+    const h = Math.floor(m / 60), r = m % 60;
+    return `${h} ${h === 1 ? 'hour' : 'hours'}${r ? ` ${r} min` : ''}`;
+  }
+
+  function characterHtml(levelUpFrom) {
+    const s = store.playSeconds;
+    const i = levelIndex(s);
+    const lv = LEVELS[i];
+    const next = LEVELS[i + 1];
+    let progress = '';
+    if (next) {
+      const from = lv.hours * 3600, to = next.hours * 3600;
+      const pct = Math.max(0, Math.min(100, ((s - from) / (to - from)) * 100));
+      const left = Math.max(60, to - s);
+      progress = `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Progress to ${next.name}"><span style="width:${pct}%"></span></div>
+        <p class="muted">About ${timeText(left)} more to fly up to <span aria-hidden="true">${next.icon}</span> ${next.name}.</p>`;
+    } else {
+      progress = '<p class="muted">You have reached the top level!</p>';
+    }
+    const up = typeof levelUpFrom === 'number' && levelUpFrom < i;
+    return `<section class="card character${up ? ' reveal-in' : ''}">
+      ${up ? '<p class="result">You flew up to a new character!</p>' : ''}
+      <div class="char-row"><span class="char-icon" aria-hidden="true">${lv.icon}</span>
+        <div><p class="muted">Level ${i + 1} of ${LEVELS.length}</p><h3>${lv.name}</h3><p>${lv.line}</p></div></div>
+      ${progress}
+      <p class="muted">Time played: ${timeText(s)}</p>
+    </section>`;
+  }
+
+  // ---------- question data ----------
+  let bank = null;
+
+  function validQuestion(q) {
+    const num = (x) => typeof x === 'number' && isFinite(x);
+    if (!q || typeof q.prompt !== 'string') return false;
+    if (!num(q.answer) || !num(q.slider_min) || !num(q.slider_max) || q.slider_max <= q.slider_min) return false;
+    if (q.scoring === 'log') return q.answer > 0 && q.slider_min > 0;
+    if (q.scoring === 'linear') return num(q.typical_spread) && q.typical_spread > 0;
+    return false;
+  }
+
+  const questionsToday = () => bank.questions.filter((q) => q.date === today && validQuestion(q));
+
+  // ---------- numbers ----------
+  const isLog = (q) => q.scoring === 'log';
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function roundVal(q, v) {
+    const dec = q.decimals || 0;
+    if (isLog(q)) v = Number(v.toPrecision(3));
+    const f = Math.pow(10, dec);
+    let r = Math.round(v * f) / f;
+    if (isLog(q) && r <= 0) r = 1 / f;
+    return clamp(r, q.slider_min, q.slider_max);
+  }
+
+  function fracToVal(q, t) {
+    if (isLog(q)) {
+      const a = Math.log10(q.slider_min), b = Math.log10(q.slider_max);
+      return roundVal(q, Math.pow(10, a + (b - a) * t));
+    }
+    return roundVal(q, q.slider_min + (q.slider_max - q.slider_min) * t);
+  }
+
+  function valToFrac(q, v) {
+    v = clamp(v, q.slider_min, q.slider_max);
+    if (isLog(q)) {
+      const a = Math.log10(q.slider_min), b = Math.log10(q.slider_max);
+      return (Math.log10(v) - a) / (b - a);
+    }
+    return (v - q.slider_min) / (q.slider_max - q.slider_min);
+  }
+
+  function nudge(q, v, dir) {
+    const unit = Math.pow(10, -(q.decimals || 0));
+    if (isLog(q)) {
+      const f = Math.pow(q.slider_max / q.slider_min, 1 / 100);
+      let next = roundVal(q, dir > 0 ? v * f : v / f);
+      if (next === v) next = roundVal(q, v + dir * unit);
+      return next;
+    }
+    return roundVal(q, v + dir * (q.step || unit));
+  }
+
+  const fmt = (q, v) => (q.display === 'year' ? String(v) : NUM.format(v));
+
+  function withUnit(q, v) {
+    const s = fmt(q, v);
+    if (!q.unit) return s;
+    if (q.unit === '%' || q.unit.charAt(0) === '°') return s + q.unit;
+    const unit = (v === 1 && /^[A-Za-z]{3,}s$/.test(q.unit)) ? q.unit.slice(0, -1) : q.unit;
+    return s + ' ' + unit;
+  }
+
+  function parseTyped(s) {
+    s = String(s).trim().replace(/[−–—]/g, '-').replace(/[,\s_]/g, '');
+    if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    return Number(s);
+  }
+
+  // ---------- scoring ----------
+  function scoreNet(q, low, high) {
+    const caught = q.answer >= low && q.answer <= high;
+    let raw, tooWide;
+    if (isLog(q)) {
+      const ratio = high / low;
+      tooWide = ratio > MAX_LOG_RATIO;
+      raw = 100 * (1 - Math.log10(ratio) / 2);
+    } else {
+      const width = high - low;
+      tooWide = width > MAX_SPREADS * q.typical_spread;
+      raw = 100 * (1 - width / q.typical_spread / 2);
+    }
+    const potential = tooWide ? 0 : Math.max(MIN_POINTS, Math.round(raw));
+    return { caught, tooWide, potential, points: caught ? potential : 0 };
+  }
+
+  function catchInfo(a) {
+    if (!a.caught) return { icon: '💨', label: 'Slipped through' };
+    if (a.tooWide) return { icon: '🌀', label: 'Net too wide' };
+    if (a.points >= 80) return { icon: '🦅', label: 'Big catch' };
+    if (a.points >= 40) return { icon: '🕊️', label: 'Good catch' };
+    return { icon: '🦋', label: 'Small catch' };
+  }
+
+  const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+  function resultMessage(q, a) {
+    if (!a.caught) {
+      const width = isLog(q) ? Math.log10(a.high / a.low) : (a.high - a.low);
+      const off = isLog(q)
+        ? Math.min(Math.abs(Math.log10(q.answer / a.low)), Math.abs(Math.log10(q.answer / a.high)))
+        : Math.min(Math.abs(q.answer - a.low), Math.abs(q.answer - a.high));
+      if (off <= Math.max(width, isLog(q) ? 0.15 : q.typical_spread * 0.25)) return 'So close, it slipped through!';
+      return pickOne(['It flew away this time!', 'That one flew right past the net!', 'No catch this time, but the next one is on its way!']);
+    }
+    if (a.tooWide) return 'You caught it, but that net was too wide to hold anything!';
+    if (a.points >= 80) return pickOne(['A tight catch! Brilliant!', 'What a catch!', 'Swooped right into a tight net!']);
+    if (a.points >= 40) return pickOne(['Caught it!', 'Nice catch!', 'Got it in the net!']);
+    return pickOne(['Caught it! A tighter net would score more.', 'In the net! Try aiming a little tighter.']);
+  }
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u)) ? u : null;
+  const topic = () => (bank && bank.topics && bank.topics[today]) || '';
+  const pageUrl = () => location.origin + location.pathname;
+
+  function focusHeading() {
+    const h = app.querySelector('h1, h2');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- home ----------
+  function renderHome() {
+    screen = 'home';
+    const t = topic();
+    const qs = questionsToday();
+    const rec = dayRecord(today, false);
+    const st = stats();
+    let main;
+    if (!qs.length) {
+      main = `<section class="card"><h2>No catch today</h2><p>Fresh questions are on their way. Come back soon!</p></section>`;
+    } else if (rec && rec.done) {
+      main = `<section class="card"><p>You played today: <strong>${rec.total} out of ${qs.length * 100}</strong>.</p>
+        <button class="primary big" type="button" id="results">See today's catch</button></section>`;
+    } else if (rec && rec.answers.length) {
+      main = `<section class="card"><p>Question ${rec.answers.length + 1} of ${qs.length} is waiting for you.</p>
+        <button class="primary big" type="button" id="play">Keep playing</button></section>`;
+    } else {
+      main = `<section class="card"><p>${qs.length} questions are ready.</p>
+        <button class="primary big" type="button" id="play">Play today's questions</button></section>`;
+    }
+
+    app.innerHTML = `
+      <h1>Updraft</h1>
+      <p class="tagline">Cast your net from the sky. Catch the number.</p>
+      ${preview ? `<p class="banner">Preview of ${esc(prettyDate(today))}. Nothing is saved in preview.</p>` : ''}
+      <p><strong>${esc(prettyDate(today))}</strong>${t ? `<br>Today's topic: <strong>${esc(t)}</strong>` : ''}</p>
+      ${main}
+      <div class="stats">
+        <div><strong>${st.current}</strong>Day streak</div>
+        <div><strong>${st.best}</strong>Best streak</div>
+        <div><strong>${st.played}</strong>Days played</div>
+      </div>
+      ${characterHtml()}
+      <details class="card">
+        <summary>How to play</summary>
+        <p>Every question has a number for an answer.</p>
+        <p>Set the <strong>low edge</strong> and the <strong>high edge</strong> of your net with the sliders, the − and + buttons, or by typing a number.</p>
+        <p>Your net hangs from a little plane. Tap <strong>Cast my net</strong> and the answer flies in. If it flies into your net, you catch it.</p>
+        <p>A <strong>tight</strong> net catches more points. A <strong>wide</strong> net is easier to land but catches fewer. A net that is far too wide holds nothing at all.</p>
+        <p>Each question is worth up to 100 points. There is no timer, so take your time.</p>
+        <p>The more you play, the higher your character flies.</p>
+        <p>New questions arrive every day at midnight.</p>
+      </details>`;
+    const p = document.getElementById('play');
+    if (p) p.addEventListener('click', startPlay);
+    const r = document.getElementById('results');
+    if (r) r.addEventListener('click', () => renderEnd());
+  }
+
+  // ---------- play ----------
+  let play = null;
+
+  function startPlay() {
+    const qs = questionsToday();
+    const rec = dayRecord(today, true);
+    if (rec.done || rec.answers.length >= qs.length) { finishDay(); return; }
+    play = { qs, idx: rec.answers.length, startLevel: levelIndex(store.playSeconds) };
+    renderQuestion();
+  }
+
+  function edgeControl(which, label, q) {
+    const mode = q.slider_min < 0 ? 'text' : 'decimal';
+    return `<div class="edge">
+      <label for="${which}-text">${label}</label>
+      <div class="row">
+        <button class="nudge" type="button" data-edge="${which}" data-dir="-1" aria-label="Make the ${which} edge smaller">−</button>
+        <input id="${which}-text" type="text" inputmode="${mode}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button class="nudge" type="button" data-edge="${which}" data-dir="1" aria-label="Make the ${which} edge bigger">+</button>
+      </div>
+      <input id="${which}-range" type="range" min="0" max="${STEPS}" step="1" aria-label="${label} slider">
+      <p class="hint" id="${which}-hint"></p>
+    </div>`;
+  }
+
+  const PLANE_SVG = `<svg viewBox="0 0 64 34" focusable="false">
+    <path d="M14 8 L8 1 H3 L7 14 Z" fill="var(--accent)" stroke="var(--plane-line)" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M4 20 Q4 13 12 13 H46 Q58 13 62 19 Q58 25 46 25 H12 Q4 25 4 20 Z" fill="var(--plane)" stroke="var(--plane-line)" stroke-width="1.8"/>
+    <path d="M26 19 L36 31 H43 L38 19 Z" fill="var(--accent)" stroke="var(--plane-line)" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="44" cy="18" r="1.8" fill="var(--plane-line)"/><circle cx="38" cy="18" r="1.8" fill="var(--plane-line)"/>
+    <circle cx="32" cy="18" r="1.8" fill="var(--plane-line)"/><path d="M53 15 Q58 15 60 18 H53 Z" fill="var(--plane-line)"/>
+  </svg>`;
+
+  // Horizontal position in the sky scene, leaving a little room at each side.
+  const skyX = (q, v) => 6 + valToFrac(q, v) * 88;
+
+  function skyHtml(q) {
+    return `<div class="sky" aria-hidden="true">
+      <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+      <svg class="rig" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        <line id="line-l" vector-effect="non-scaling-stroke"></line>
+        <line id="line-r" vector-effect="non-scaling-stroke"></line>
+      </svg>
+      <div class="plane" id="plane">${PLANE_SVG}</div>
+      <div class="net" id="netspan"></div>
+      <div class="ends"><span>${esc(withUnit(q, q.slider_min))}</span><span>${esc(withUnit(q, q.slider_max))}</span></div>
+    </div>`;
+  }
+
+  function renderQuestion() {
+    screen = 'play';
+    const { qs, idx } = play;
+    const q = qs[idx];
+    const rec = dayRecord(today, true);
+    const running = rec.answers.reduce((s, a) => s + a.points, 0);
+    play.low = q.slider_min;
+    play.high = q.slider_max;
+    play.locked = false;
+
+    app.innerHTML = `
+      <div class="topbar">
+        <button class="link" type="button" id="go-home">← Home</button>
+        <span>Question ${idx + 1} of ${qs.length}</span>
+        <span>Score: ${running}</span>
+      </div>
+      <section class="card">
+        ${topic() ? `<p class="muted">${esc(topic())}</p>` : ''}
+        <h2>${esc(q.prompt)}</h2>
+        ${q.unit ? `<p>Answer in <strong>${esc(q.unit)}</strong>.</p>` : (q.display === 'year' ? '<p>Answer as a <strong>year</strong>.</p>' : '')}
+        ${edgeControl('low', 'Low edge of your net', q)}
+        ${edgeControl('high', 'High edge of your net', q)}
+        ${skyHtml(q)}
+        <p class="summary" id="summary" aria-live="polite"></p>
+        <button class="primary big" type="button" id="lock">Cast my net</button>
+        <div id="reveal"></div>
+      </section>`;
+
+    document.getElementById('go-home').addEventListener('click', () => { saveStore(); renderHome(); });
+    for (const which of ['low', 'high']) {
+      const range = document.getElementById(which + '-range');
+      const text = document.getElementById(which + '-text');
+      range.addEventListener('input', () => setEdge(which, fracToVal(q, Number(range.value) / STEPS), 'range'));
+      const commit = () => {
+        const v = parseTyped(text.value);
+        const hint = document.getElementById(which + '-hint');
+        if (isNaN(v)) { hint.textContent = 'Please type a number.'; text.value = fmt(q, play[which]); return; }
+        if (isLog(q) && v <= 0) { hint.textContent = 'This one needs a number above 0.'; text.value = fmt(q, play[which]); return; }
+        const kept = clamp(v, q.slider_min, q.slider_max);
+        hint.textContent = kept !== v ? `The net reaches from ${withUnit(q, q.slider_min)} to ${withUnit(q, q.slider_max)}.` : '';
+        setEdge(which, kept, 'text');
+      };
+      text.addEventListener('change', commit);
+      text.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); text.blur(); } });
+    }
+    app.querySelectorAll('button.nudge').forEach((b) => b.addEventListener('click', () => {
+      const which = b.dataset.edge;
+      setEdge(which, nudge(q, play[which], Number(b.dataset.dir)), 'nudge');
+    }));
+    document.getElementById('lock').addEventListener('click', lockNet);
+    setEdge('low', play.low, 'init');
+    focusHeading();
+  }
+
+  function setEdge(which, v, source) {
+    if (play.locked) return;
+    const q = play.qs[play.idx];
+    play[which] = v;
+    if (which === 'low' && play.low > play.high) play.high = play.low;
+    if (which === 'high' && play.high < play.low) play.low = play.high;
+    for (const w of ['low', 'high']) {
+      const text = document.getElementById(w + '-text');
+      const range = document.getElementById(w + '-range');
+      if (!(w === which && source === 'range')) range.value = String(Math.round(valToFrac(q, play[w]) * STEPS));
+      text.value = fmt(q, play[w]);
+      if (w !== which || source !== 'text') document.getElementById(w + '-hint').textContent = '';
+    }
+    drawNet(q, play.low, play.high);
+    const s = scoreNet(q, play.low, play.high);
+    const span = `Your net: ${withUnit(q, play.low)} to ${withUnit(q, play.high)}.`;
+    document.getElementById('summary').textContent = s.tooWide
+      ? `${span} This net is too wide to hold anything. Pull the edges closer to score.`
+      : `${span} If you catch it: ${s.potential} points.`;
+  }
+
+  // The net hangs on two lines from the plane, which flies over the middle of the net.
+  function drawNet(q, low, high) {
+    const a = skyX(q, low), b = skyX(q, high), mid = (a + b) / 2;
+    const net = document.getElementById('netspan');
+    net.style.left = a + '%';
+    net.style.width = Math.max(0, b - a) + '%';
+    document.getElementById('plane').style.left = mid + '%';
+    const setLine = (id, x2) => {
+      const l = document.getElementById(id);
+      l.setAttribute('x1', mid); l.setAttribute('y1', 27);
+      l.setAttribute('x2', x2); l.setAttribute('y2', 61);
+    };
+    setLine('line-l', a);
+    setLine('line-r', b);
+  }
+
+  function lockNet() {
+    if (play.locked) return;
+    play.locked = true;
+    const { qs, idx } = play;
+    const q = qs[idx];
+    const s = scoreNet(q, play.low, play.high);
+    const a = { id: q.id, low: play.low, high: play.high, caught: s.caught, tooWide: s.tooWide, points: s.points };
+    const rec = dayRecord(today, true);
+    rec.answers[idx] = a;
+    rec.answers.length = idx + 1;
+    const last = idx + 1 >= qs.length;
+    if (last) { rec.done = true; rec.total = rec.answers.reduce((t, x) => t + x.points, 0); }
+    screen = 'reveal';
+    saveStore();
+
+    app.querySelectorAll('.edge input, .edge button, #lock').forEach((el) => { el.disabled = true; });
+    document.getElementById('lock').hidden = true;
+
+    const info = catchInfo(a);
+    const critter = document.createElement('div');
+    critter.className = 'critter fly';
+    critter.style.left = skyX(q, q.answer) + '%';
+    critter.textContent = (a.caught && !a.tooWide) ? info.icon : '🐦';
+    app.querySelector('.sky').appendChild(critter);
+
+    const reveal = document.getElementById('reveal');
+    reveal.innerHTML = `<div class="reveal-in">
+      <p class="result"><span class="icon" aria-hidden="true">${info.icon}</span>${esc(resultMessage(q, a))}</p>
+      <p><strong>${a.points} points</strong> · ${info.label}</p>
+      <p>The answer is <strong>${esc(withUnit(q, q.answer))}</strong>. The flyer in the sky shows where it is.</p>
+      ${q.fun_fact ? `<p class="fact">${esc(q.fun_fact)}</p>` : ''}
+      <button class="primary big" type="button" id="next">${last ? "See today's catch →" : 'Next question →'}</button>
+    </div>`;
+    const next = document.getElementById('next');
+    next.addEventListener('click', () => {
+      if (last) { finishDay(); return; }
+      play.idx++;
+      renderQuestion();
+    });
+    next.focus({ preventScroll: true });
+    reveal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function finishDay() {
+    const rec = dayRecord(today, true);
+    if (!rec.done) {
+      rec.done = true;
+      rec.total = rec.answers.reduce((t, x) => t + x.points, 0);
+    }
+    saveStore();
+    renderEnd(play ? play.startLevel : undefined);
+  }
+
+  // ---------- end screen ----------
+  function shareText() {
+    const qs = questionsToday();
+    const rec = dayRecord(today, false);
+    const grid = rec.answers.map((a) => catchInfo(a).icon).join('');
+    return `Updraft · ${today}\n${grid}\n${rec.total} / ${qs.length * 100}\n${pageUrl()}`;
+  }
+
+  function renderEnd(startLevel) {
+    screen = 'end';
+    const qs = questionsToday();
+    const rec = dayRecord(today, false);
+    if (!rec) { renderHome(); return; }
+    const st = stats();
+
+    const rows = rec.answers.map((a, i) => {
+      const q = qs.find((x) => x.id === a.id) || qs[i];
+      if (!q) return '';
+      const info = catchInfo(a);
+      const src = q.source || {};
+      const url = safeUrl(src.url);
+      return `<li>
+        <div class="res-head"><span>${i + 1}. <span aria-hidden="true">${info.icon}</span> ${info.label}</span><span>${a.points} pts</span></div>
+        <p>${esc(q.prompt)}</p>
+        <p>Your net: ${esc(withUnit(q, a.low))} to ${esc(withUnit(q, a.high))}<br>Answer: <strong>${esc(withUnit(q, q.answer))}</strong></p>
+        ${q.fun_fact ? `<p class="fact">${esc(q.fun_fact)}</p>` : ''}
+        ${src.name ? `<p class="source muted">Source: ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}</p>` : ''}
+      </li>`;
+    }).join('');
+
+    app.innerHTML = `
+      <div class="topbar"><button class="link" type="button" id="go-home">← Home</button><span>${esc(prettyDate(today))}</span></div>
+      <section class="card">
+        <h2>Today's catch</h2>
+        <p class="total">${rec.total} <span class="muted" style="font-size:1.3rem">out of ${qs.length * 100}</span></p>
+        <p class="share-grid" aria-label="${rec.answers.map((a) => catchInfo(a).label).join(', ')}">${rec.answers.map((a) => catchInfo(a).icon).join('')}</p>
+        <div class="stats">
+          <div><strong>${st.current}</strong>Day streak</div>
+          <div><strong>${st.best}</strong>Best streak</div>
+          <div><strong>${st.played}</strong>Days played</div>
+        </div>
+        <button class="primary big" type="button" id="share">Share my catch</button>
+        <p class="hint" id="share-msg" aria-live="polite"></p>
+        <div id="share-fallback" hidden>
+          <label for="share-box">Press and hold to copy:</label>
+          <textarea id="share-box" readonly></textarea>
+        </div>
+        <p class="muted">Sharing shows only your catches and score, never the answers.<br>🦅 big catch (80+) · 🕊️ good catch (40–79) · 🦋 small catch (10–39) · 🌀 net too wide · 💨 slipped through</p>
+      </section>
+      ${characterHtml(startLevel)}
+      <section class="card">
+        <h2>Your five</h2>
+        <ol class="results">${rows}</ol>
+      </section>
+      <button class="big" type="button" id="home2">Back to start</button>
+      <p class="muted">New questions arrive at midnight.</p>`;
+
+    document.getElementById('go-home').addEventListener('click', renderHome);
+    document.getElementById('home2').addEventListener('click', renderHome);
+    document.getElementById('share').addEventListener('click', onShare);
+    focusHeading();
+  }
+
+  // Share and copy must start straight from the tap, so nothing here waits before calling them.
+  function onShare() {
+    const text = shareText();
+    const msg = document.getElementById('share-msg');
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.share) {
+      navigator.share({ text }).then(
+        () => { msg.textContent = 'Shared!'; },
+        (err) => { if (!err || err.name !== 'AbortError') showFallback(text); }
+      );
+      return;
+    }
+    copyText(text, msg);
+  }
+
+  function copyText(text, msg) {
+    const done = () => { msg.textContent = 'Copied! Paste it anywhere to share.'; };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, () => { if (legacyCopy(text)) done(); else showFallback(text); });
+      return;
+    }
+    if (legacyCopy(text)) done(); else showFallback(text);
+  }
+
+  function legacyCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function showFallback(text) {
+    const box = document.getElementById('share-box');
+    const wrap = document.getElementById('share-fallback');
+    if (!box || !wrap) return;
+    box.value = text;
+    wrap.hidden = false;
+    box.focus();
+    box.select();
+  }
+
+  // ---------- start-up ----------
+  function renderError(message) {
+    app.innerHTML = `<h1>Updraft</h1><section class="card"><h2>We couldn't load today's questions</h2>
+      <p>${esc(message)}</p><button class="primary big" type="button" id="retry">Try again</button></section>`;
+    document.getElementById('retry').addEventListener('click', boot);
+  }
+
+  function boot() {
+    fetch(QUESTIONS_URL, { cache: 'no-cache' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((data) => {
+        if (!data || !Array.isArray(data.questions)) throw new Error('bad file');
+        bank = data;
+        renderHome();
+      })
+      .catch(() => {
+        renderError(location.protocol === 'file:'
+          ? 'Browsers will not load the questions file from a page opened straight from your disk. Use the local test command in the README, or the GitHub Pages link.'
+          : 'Please check your internet connection and try again.');
+      });
+  }
+
+  // A new day starts at local midnight: refresh when the player comes back, unless they are mid-question.
+  function checkNewDay() {
+    if (preview || screen === 'play' || screen === 'reveal') return;
+    if (dateKey(new Date()) !== today) location.reload();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveStore();
+    else checkNewDay();
+  });
+  window.addEventListener('pagehide', saveStore);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) checkNewDay(); });
+  setInterval(checkNewDay, 60000);
+
+  boot();
+})();
+</script>
+</body>
+</html>
